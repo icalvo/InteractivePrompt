@@ -1,12 +1,14 @@
 ﻿namespace Icm.Commands;
 
-public class DeleteCharToTheRightCommand : CommandBase 
+public class DeleteCharToTheRightCommand(BasicStatus mainStatus) : CommandBase
 {
-    public override void Run(InteractivePromptStatus status)
+    public override void Run()
     {
-        if (status.InputPosition >= status.Input.Count) return;
-        status.Input.RemoveAt(status.InputPosition);
-        status.ClearLine();
-        status.RewriteLine();
+        if (mainStatus.InputPosition >= mainStatus.Input.Count) return;
+        mainStatus.Input.RemoveAt(mainStatus.InputPosition);
+        mainStatus.ClearLine();
+        mainStatus.RewriteLine();
     }
+
+    public override ICommandStatus Status => mainStatus;
 }

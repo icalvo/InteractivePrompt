@@ -2,6 +2,7 @@
 
 public abstract class CommandBase : ICommand
 {
-    public abstract void Run(InteractivePromptStatus status);
-    public virtual ICommandStatus? Status => null;
+    public abstract void Run();
+    public abstract ICommandStatus Status { get; }
+    public override string ToString() => GetType().Name[..^"Command".Length];
 }

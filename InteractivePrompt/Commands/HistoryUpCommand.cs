@@ -1,26 +1,21 @@
 ﻿namespace Icm.Commands;
 
-public class HistoryUpCommand : CommandBase
+public class HistoryUpCommand(BasicStatus mainStatus, HistoryStatus historyStatus) : CommandBase
 {
-    private readonly HistoryCommandStatus _historyStatus;
-
-    public HistoryUpCommand(HistoryCommandStatus historyStatus)
-    {
-        _historyStatus = historyStatus;
-    }
-
-    public override void Run(InteractivePromptStatus status)
+    public override void Run()
     {
         
-        if (_historyStatus.InputHistoryPosition > 0)
+        if (historyStatus.InputHistoryPosition > 0)
         {
-            _historyStatus.InputHistoryPosition--;
-            status.ClearLine();
+            historyStatus.InputHistoryPosition--;
+            mainStatus.ClearLine();
 
             // ToList() so we make a copy and don't use the reference in the list
-            status.Input = _historyStatus.InputHistory[_historyStatus.InputHistoryPosition].ToList();
-            status.RewriteLine();
-            status.InputPosition = status.Input.Count;
+            mainStatus.Input = historyStatus.InputHistory[historyStatus.InputHistoryPosition];
+            mainStatus.RewriteLine();
+            mainStatus.InputPosition = mainStatus.Input.Count;
         }
     }
+
+    public override ICommandStatus Status => historyStatus;
 }

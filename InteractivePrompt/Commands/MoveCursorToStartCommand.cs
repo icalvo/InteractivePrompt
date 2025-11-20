@@ -1,10 +1,11 @@
 ﻿namespace Icm.Commands;
 
-public class MoveCursorToStartCommand : CommandBase 
+public class MoveCursorToStartCommand(BasicStatus mainStatus) : CommandBase
 {
-    public override void Run(InteractivePromptStatus status)
+    public override void Run()
     {
-        status.InputPosition = 0;
-        Console.SetCursorPosition(status.Prompt.Length, status.StartingCursorTop);
+        mainStatus.DecrementPositionTo(0);
     }
+
+    public override ICommandStatus Status => mainStatus;
 }

@@ -1,12 +1,9 @@
 ﻿namespace Icm.Commands;
-public class AutocompleteForwardCommand : AutocompleteCommandBase
+public class AutocompleteForwardCommand(BasicStatus mainStatus, AutocompleteStatus status)
+    : AutocompleteCommandBase(mainStatus, status)
 {
-    public AutocompleteForwardCommand(AutocompleteStatus status) : base(status)
+    public override void Run()
     {
-    }
-
-    public override void Run(InteractivePromptStatus status)
-    {
-        RunAutocomplete(status, isForwardDirection:true);
+        RunAutocomplete(isForwardDirection:true);
     }
 }

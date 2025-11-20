@@ -3,68 +3,62 @@ using System.Text.RegularExpressions;
 
 namespace Icm.Commands;
 
-public abstract class AutocompleteCommandBase : CommandBase 
+public abstract class AutocompleteCommandBase(BasicStatus mainStatus, AutocompleteStatus status) : CommandBase
 {
-    private readonly AutocompleteStatus _status;
-
-    public AutocompleteCommandBase(AutocompleteStatus status)
+    protected void RunAutocomplete(bool isForwardDirection)
     {
-        _status = status;
-    }
-    protected void RunAutocomplete(InteractivePromptStatus status, bool isForwardDirection)
-    {
-        var completionList = _status.Completions?.ToList();
+        var completionList = status.Completions?.ToList();
         if (completionList is not { Count: > 0 }) return;
-        var tempPosition = status.InputPosition;
+        var tempPosition = mainStatus.InputPosition;
         var word = new List<char>();
-        while (tempPosition-- > 0 && !string.IsNullOrWhiteSpace(status.Input[tempPosition].ToString()))
-            word.Insert(0, status.Input[tempPosition]);
-        var lastCommandWasAutocomplete = status.LastCommand is AutocompleteCommandBase;
+        while (tempPosition-- > 0 && !string.IsNullOrWhiteSpace(mainStatus.Input[tempPosition].ToString()))
+            word.Insert(0, mainStatus.Input[tempPosition]);
+        var lastCommandWasAutocomplete = mainStatus.LastCommand is AutocompleteCommandBase;
 
         if (lastCommandWasAutocomplete)
         {
-            Debug.Assert(_status.WordIterator != null, nameof(_status.WordIterator) + " != null");
-            _status.WordIterator.MoveNext();
-            status.ClearLine();
-            if (_status.Completion != null)
+            Debug.Assert(status.WordIterator != null, nameof(status.WordIterator) + " != null");
+            status.WordIterator.MoveNext();
+            mainStatus.ClearLine();
+            if (status.Completion != null)
             {
-                for (var i = 0; i < _status.Completion.Length; i++)
+                for (var i = 0; i < status.Completion.Length; i++)
                 {
-                    status.Input.RemoveAt(--status.InputPosition);
+                    mainStatus.Input.RemoveAt(--mainStatus.InputPosition);
                 }
             }
             else
             {
                 for (var i = 0; i < string.Concat(word).Length; i++)
                 {
-                    status.Input.RemoveAt(--status.InputPosition);
+                    mainStatus.Input.RemoveAt(--mainStatus.InputPosition);
                 }
             }
 
-            status.RewriteLine();
+            mainStatus.RewriteLine();
         }
         else
         {
-            status.ClearLine();
+            mainStatus.ClearLine();
             for (var i = 0; i < string.Concat(word).Length; i++)
             {
-                status.Input.RemoveAt(--status.InputPosition);
+                mainStatus.Input.RemoveAt(--mainStatus.InputPosition);
             }
 
-            status.RewriteLine();
-            _status.WordIterator = GetMatch(completionList, string.Concat(word), isForwardDirection).GetEnumerator();
-            while (_status.WordIterator.Current == null)
-                _status.WordIterator.MoveNext();
+            mainStatus.RewriteLine();
+            status.WordIterator = GetMatch(completionList, string.Concat(word), isForwardDirection).GetEnumerator();
+            while (status.WordIterator.Current == null)
+                status.WordIterator.MoveNext();
         }
 
-        _status.Completion = _status.WordIterator.Current;
-        status.ClearLine();
-        foreach (var c in _status.Completion.ToCharArray())
+        status.Completion = status.WordIterator.Current;
+        mainStatus.ClearLine();
+        foreach (var c in status.Completion.ToCharArray())
         {
-            status.Input.Insert(status.InputPosition++, c);
+            mainStatus.Input.Insert(mainStatus.InputPosition++, c);
         }
 
-        status.RewriteLine();
+        mainStatus.RewriteLine();
     }
     
     private static IEnumerable<string> GetMatch(List<string> s, string input, bool isForwardDirection)
@@ -73,7 +67,7 @@ public abstract class AutocompleteCommandBase : CommandBase
         for (var i = -1; i < s.Count; )
         {
             var direction = isForwardDirection ? 1 : -1;
-            i = InteractivePromptStatus.PositiveModulo(i + direction, s.Count);
+            i = BasicStatus.PositiveModulo(i + direction, s.Count);
 
             if (Regex.IsMatch(s[i], ".*(?:" + Regex.Escape(input) + ").*", RegexOptions.IgnoreCase))
             {
@@ -81,4 +75,6 @@ public abstract class AutocompleteCommandBase : CommandBase
             }
         }
     }
+
+    public override ICommandStatus Status => status;
 }

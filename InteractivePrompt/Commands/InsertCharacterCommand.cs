@@ -1,16 +1,16 @@
 ﻿namespace Icm.Commands;
 
-public class InsertCharacterCommand : CommandBase
+public class InsertCharacterCommand(BasicStatus mainStatus, char character) : CommandBase
 {
-    public InsertCharacterCommand(char character)
+    public char Character { get; } = character;
+
+    public override void Run()
     {
-        Character = character;
+        mainStatus.Input.Insert(mainStatus.InputPosition++, Character);
+        
+        // Console.Write(string.Concat(Character));
+        mainStatus.RewriteLine();
     }
 
-    public char Character { get; }
-    public override void Run(InteractivePromptStatus status)
-    {
-        status.Input.Insert(status.InputPosition++, Character);
-        status.RewriteLine();
-    }
+    public override ICommandStatus Status => mainStatus;
 }

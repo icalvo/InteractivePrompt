@@ -1,15 +1,10 @@
 ﻿namespace Icm;
 
-public class SimpleKeyCondition : IKeyCondition
+public class SimpleKeyCondition(ConsoleKey key, ConsoleModifiers modifiers = ConsoleModifiers.None)
+    : IKeyCondition
 {
-    private readonly ConsoleKey _key;
-    private readonly ConsoleModifiers _modifiers;
-
-    public SimpleKeyCondition(ConsoleKey key, ConsoleModifiers modifiers = ConsoleModifiers.None)
-    {
-        _key = key;
-        _modifiers = modifiers;
-    }
+    private readonly ConsoleKey _key = key;
+    private readonly ConsoleModifiers _modifiers = modifiers;
 
     public int CompareTo(IKeyCondition? other)
     {
@@ -27,6 +22,7 @@ public class SimpleKeyCondition : IKeyCondition
     }
     public override string ToString()
     {
-        return _key.ToString();
+        var mods = _modifiers == ConsoleModifiers.None ? "" : $"{_modifiers} ";
+        return $"{mods}{_key}";
     }
 }

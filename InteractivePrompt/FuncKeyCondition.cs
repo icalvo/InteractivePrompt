@@ -1,6 +1,6 @@
 ﻿namespace Icm;
 
-public class FuncKeyCondition(Func<ConsoleKeyInfo, bool> func) : IKeyCondition
+public class FuncKeyCondition(string description, Func<ConsoleKeyInfo, bool> func) : IKeyCondition
 {
     public int CompareTo(IKeyCondition? other)
     {
@@ -12,4 +12,5 @@ public class FuncKeyCondition(Func<ConsoleKeyInfo, bool> func) : IKeyCondition
     {
         return func(key);
     }
+    override public string ToString() => description;
 }
