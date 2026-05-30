@@ -205,7 +205,7 @@ public class BasicStatus : ICommandStatus
             new KeyMap(Control, E, new MoveCursorToEndCommand(ms)),
             new KeyMap(Delete, new DeleteCharToTheRightCommand(ms)),
             new KeyMap(Backspace, new DeleteCharToTheLeftCommand(ms)),
-            new KeyMap(new ExecuteCommand(ms), new FuncKeyCondition("Enter when available", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && Console.KeyAvailable)),
+            new KeyMap(new ExecuteCommand(ms), new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable)),
             new KeyMap(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
         ];
     }
