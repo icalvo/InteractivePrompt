@@ -62,7 +62,7 @@ public class InteractivePrompt
         var index = 0;
         while (true)
         {
-            var key = Console.ReadKey(true);
+            var key = ReadKeyHandlingResize(mainStatus);
             var mod = key.Modifiers == ConsoleModifiers.None ? "" : key.Modifiers + " ";
             Debug.WriteLine($"READ KEY: {mod}{key.Key}");
             candidates = [.. candidates.Where(c => c.KeyConditions.ElementAtOrDefault(index)?.IsMatch(key) ?? false)];
@@ -87,6 +87,50 @@ public class InteractivePrompt
             }
             Debug.WriteLine("STILL CANDIDATES, READING NEXT KEY");
             index++;
+        }
+    }
+
+    private static ConsoleKeyInfo ReadKeyHandlingResize(BasicStatus mainStatus)
+    {
+        if (Console.IsInputRedirected)
+        {
+            return Console.ReadKey(true);
+        }
+
+        var lastSize = GetConsoleSize();
+        while (!Console.KeyAvailable)
+        {
+            var currentSize = GetConsoleSize();
+            if (currentSize != lastSize)
+            {
+                lastSize = currentSize;
+                RedrawOnResize(mainStatus);
+            }
+
+            Thread.Sleep(25);
+        }
+
+        if (GetConsoleSize() != lastSize)
+        {
+            RedrawOnResize(mainStatus);
+        }
+
+        return Console.ReadKey(true);
+    }
+
+    private static (int BufferWidth, int BufferHeight) GetConsoleSize() =>
+        (Console.BufferWidth, Console.BufferHeight);
+
+    private static void RedrawOnResize(BasicStatus mainStatus)
+    {
+        Console.CursorVisible = false;
+        try
+        {
+            mainStatus.RedrawAll();
+        }
+        finally
+        {
+            Console.CursorVisible = true;
         }
     }
 

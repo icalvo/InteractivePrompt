@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Automatically redraw the prompt and current input when the terminal window or pane is resized
+
 ### Fixed
 
 - Enter now submits the input line (key map no longer requires another key to already be queued)

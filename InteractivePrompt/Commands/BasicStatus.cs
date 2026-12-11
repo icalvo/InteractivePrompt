@@ -8,6 +8,7 @@ namespace Icm.Commands;
 public class BasicStatus : ICommandStatus
 {
     private readonly List<(int StartCol, int Length)> _renderedRows = [];
+    private int _promptStartLeft;
 
     public string Prompt { get; set; } = string.Empty;
 
@@ -24,12 +25,14 @@ public class BasicStatus : ICommandStatus
     public void Start()
     {
         Console.CursorVisible = true;
+        _promptStartLeft = Console.CursorLeft;
         Console.Write(Prompt);
         Input = [];
         StartingCursorLeft = Console.CursorLeft;
         StartingCursorTop = Console.CursorTop;
         InputPosition = 0;
         _renderedRows.Clear();
+        _renderedRows.Add((StartingCursorLeft, 0));
     }
 
     /// <summary>
@@ -137,29 +140,44 @@ public class BasicStatus : ICommandStatus
                 ScrollBuffer(overflow);
             }
 
-            for (var r = 0; r < rows.Count; r++)
+            // Write each logical line (split only on '\n') in a single Console.Write so the
+            // terminal preserves soft-wrap metadata across wrapped rows for clean resize reflow.
+            var logicalLines = Input.ToString().Split('\n');
+            var currentRowOffset = 0;
+            for (var i = 0; i < logicalLines.Length; i++)
             {
-                var rowTop = StartingCursorTop + r;
-                if (rowTop >= Console.BufferHeight)
+                var lineStartCol = i == 0 ? StartingCursorLeft : 0;
+                var lineTop = StartingCursorTop + currentRowOffset;
+                if (lineTop >= Console.BufferHeight)
                 {
                     break;
                 }
 
-                var (startCol, text) = rows[r];
-                var clampedStart = Math.Clamp(startCol, 0, width - 1);
-                Console.SetCursorPosition(clampedStart, rowTop);
-                Console.Write(text);
+                var clampedStart = Math.Clamp(lineStartCol, 0, width - 1);
+                Console.SetCursorPosition(clampedStart, lineTop);
+                Console.Write(logicalLines[i]);
 
-                if (r < _renderedRows.Count)
+                var lineRowSpan = (clampedStart + logicalLines[i].Length) / width + 1;
+                var lastRowIndex = currentRowOffset + lineRowSpan - 1;
+                var lastRowTop = StartingCursorTop + lastRowIndex;
+                if (lastRowIndex < _renderedRows.Count && lastRowTop < Console.BufferHeight)
                 {
-                    var (prevStartCol, prevLength) = _renderedRows[r];
+                    var (prevStartCol, prevLength) = _renderedRows[lastRowIndex];
                     var prevEndCol = Math.Min(prevStartCol + prevLength, width);
-                    var newEndCol = Math.Min(clampedStart + text.Length, width);
+                    var newEndCol = (clampedStart + logicalLines[i].Length) % width;
                     if (prevEndCol > newEndCol)
                     {
-                        Console.Write(new string(' ', prevEndCol - newEndCol));
+                        Console.SetCursorPosition(newEndCol, lastRowTop);
+                        var maxCols = lastRowTop == Console.BufferHeight - 1 ? width - 1 : width;
+                        var clearEnd = Math.Min(prevEndCol, maxCols);
+                        if (clearEnd > newEndCol)
+                        {
+                            Console.Write(new string(' ', clearEnd - newEndCol));
+                        }
                     }
                 }
+
+                currentRowOffset += lineRowSpan;
             }
 
             // Clear any extra rows left over from a taller previous render.
@@ -178,9 +196,13 @@ public class BasicStatus : ICommandStatus
                 }
 
                 var clampedStart = Math.Clamp(prevStartCol, 0, width - 1);
-                var clearLength = Math.Min(prevLength, width - clampedStart);
-                Console.SetCursorPosition(clampedStart, rowTop);
-                Console.Write(new string(' ', clearLength));
+                var maxCols = rowTop == Console.BufferHeight - 1 ? width - 1 : width;
+                var clearLength = Math.Min(prevLength, Math.Max(0, maxCols - clampedStart));
+                if (clearLength > 0)
+                {
+                    Console.SetCursorPosition(clampedStart, rowTop);
+                    Console.Write(new string(' ', clearLength));
+                }
             }
 
             _renderedRows.Clear();
@@ -195,6 +217,85 @@ public class BasicStatus : ICommandStatus
         {
             Console.WriteLine(e.Message);
         }
+    }
+
+    public void RedrawAll()
+    {
+        try
+        {
+            var width = Math.Max(1, Console.BufferWidth);
+            var height = Math.Max(1, Console.BufferHeight);
+
+            var (rowsAboveCursor, totalReflowedRows) = GetReflowedRowMetrics(width);
+            var newPromptTop = Math.Clamp(Console.CursorTop - rowsAboveCursor, 0, height - 1);
+
+            for (var r = 0; r < totalReflowedRows; r++)
+            {
+                var rowTop = newPromptTop + r;
+                if (rowTop >= height)
+                {
+                    break;
+                }
+
+                var startCol = r == 0 ? Math.Clamp(_promptStartLeft, 0, width - 1) : 0;
+                var maxCols = rowTop == height - 1 ? width - 1 : width;
+                var clearLength = Math.Max(0, maxCols - startCol);
+                if (clearLength > 0)
+                {
+                    Console.SetCursorPosition(startCol, rowTop);
+                    Console.Write(new string(' ', clearLength));
+                }
+            }
+
+            Console.SetCursorPosition(Math.Clamp(_promptStartLeft, 0, width - 1), newPromptTop);
+            Console.Write(Prompt);
+            StartingCursorLeft = Console.CursorLeft;
+            StartingCursorTop = Console.CursorTop;
+            _renderedRows.Clear();
+            RewriteLine();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e.Message);
+        }
+    }
+
+    private (int RowsAboveCursor, int TotalRows) GetReflowedRowMetrics(int width)
+    {
+        var fullText = Prompt + Input;
+        var fullCursorIndex = Prompt.Length + Math.Clamp(InputPosition, 0, Input.Count);
+        var logicalLines = fullText.Split('\n');
+
+        var totalRows = 0;
+        var rowsAboveCursor = 0;
+        var charIndex = 0;
+        var foundCursor = false;
+
+        for (var i = 0; i < logicalLines.Length; i++)
+        {
+            var line = logicalLines[i];
+            var startOffset = i == 0 ? _promptStartLeft : 0;
+            var cells = startOffset + line.Length;
+            var lineRows = cells == 0 ? 1 : (cells + width - 1) / width;
+
+            if (!foundCursor && fullCursorIndex <= charIndex + line.Length)
+            {
+                var offsetInLine = fullCursorIndex - charIndex;
+                var cursorCells = startOffset + offsetInLine;
+                var cursorRowInLine = cursorCells == 0
+                    ? 0
+                    : offsetInLine == line.Length && cursorCells % width == 0
+                        ? (cursorCells - 1) / width
+                        : cursorCells / width;
+                rowsAboveCursor = totalRows + cursorRowInLine;
+                foundCursor = true;
+            }
+
+            totalRows += lineRows;
+            charIndex += line.Length + 1;
+        }
+
+        return (rowsAboveCursor, Math.Max(1, totalRows));
     }
 
     public static int PositiveModulo(int x, int m) => ((x % m) + m) % m;
