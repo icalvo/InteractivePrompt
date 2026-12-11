@@ -1,0 +1,67 @@
+# Analyzer / code-style config for InteractivePrompt.
+# CA* from Directory.Build.props AnalysisMode=All; treated as errors via TreatWarningsAsErrors.
+root = true
+
+[*.{cs,vb}]
+# Opt into specific IDE rules as errors (do not elevate the whole Style category).
+dotnet_diagnostic.IDE0010.severity = error
+dotnet_diagnostic.IDE0028.severity = error
+dotnet_diagnostic.IDE0031.severity = error
+dotnet_diagnostic.IDE0074.severity = error
+dotnet_diagnostic.IDE0250.severity = error
+dotnet_diagnostic.IDE0251.severity = error
+dotnet_diagnostic.IDE0290.severity = error
+dotnet_diagnostic.IDE0301.severity = error
+dotnet_diagnostic.IDE0305.severity = error
+dotnet_diagnostic.IDE0370.severity = error
+
+csharp_style_prefer_primary_constructors = true:error
+dotnet_style_prefer_collection_expression = true:error
+dotnet_style_prefer_compound_assignment = true:error
+dotnet_style_null_propagation = true:error
+
+# StyleCop.Analyzers: silence the full rule set, then enforce one type per file only.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
+dotnet_diagnostic.SA0001.severity = none
+dotnet_diagnostic.SA1649.severity = none
+
+# SA1402: each listed top-level kind must live in its own file (partials of one type OK).
+dotnet_diagnostic.SA1402.severity = error
+stylecop.maintainability.topLevelTypes = class, interface, enum
+
+# Nullable reference types already enforce non-null at compile time.
+dotnet_diagnostic.CA1062.severity = none
+
+# Console library / no SynchronizationContext — ConfigureAwait is noise.
+dotnet_diagnostic.CA2007.severity = none
+
+# Localized exception messages are not required for this library.
+dotnet_diagnostic.CA1303.severity = none
+
+# Public API surface is intentional for a NuGet library.
+dotnet_diagnostic.CA1515.severity = none
+
+# Example exe: public Program entry is fine.
+dotnet_diagnostic.CA1852.severity = none
+
+# Key conditions are ordered for matching, not for general comparison operators.
+dotnet_diagnostic.CA1036.severity = none
+
+# Mutable history/input buffers intentionally use List<T>.
+dotnet_diagnostic.CA1002.severity = none
+
+# KeyMap exposes the condition array from its primary constructor by design.
+dotnet_diagnostic.CA1819.severity = none
+
+# Implicit InputList conversions are the intended API; alternate methods would be unused.
+dotnet_diagnostic.CA2225.severity = none
+
+# Console redraw can fail in odd terminal states; keep the catch broad and restore cursor.
+dotnet_diagnostic.CA1031.severity = none

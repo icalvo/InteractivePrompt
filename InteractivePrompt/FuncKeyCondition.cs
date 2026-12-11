@@ -12,5 +12,5 @@ public class FuncKeyCondition(string description, Func<ConsoleKeyInfo, bool> fun
     {
         return func(key);
     }
-    override public string ToString() => description;
+    public override string ToString() => description;
 }

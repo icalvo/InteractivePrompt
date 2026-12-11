@@ -6,12 +6,26 @@ namespace Icm.Commands;
 
 public class BasicStatus : ICommandStatus
 {
-    public string Prompt = string.Empty;
-    public int InputPosition;
-    public InputList Input = new();
-    public int StartingCursorLeft;
-    public int StartingCursorTop;
-    public ICommand? LastCommand;
+    public string Prompt { get; set; } = string.Empty;
+
+    public int InputPosition { get; set; }
+
+    public InputList Input { get; set; } = new();
+
+    public int StartingCursorLeft { get; set; }
+
+    public int StartingCursorTop { get; set; }
+
+    public ICommand? LastCommand { get; set; }
+
+    public void Start()
+    {
+        Console.Write(Prompt);
+        Input = [];
+        StartingCursorLeft = Prompt.Length;
+        StartingCursorTop = Console.CursorTop;
+        InputPosition = 0;
+    }
 
     /// <summary>
     /// Gets the cursor position relative to the current line it is on
@@ -27,13 +41,16 @@ public class BasicStatus : ICommandStatus
                 currentLine += 1;
                 currentPos = 0;
             }
+            else
+            {
+                currentPos++;
+            }
             if (i == InputPosition)
             {
                 break;
             }
-            currentPos++;
         }
-        
+
         if (currentLine == 0)
         {
             currentPos += Prompt.Length;
@@ -64,6 +81,7 @@ public class BasicStatus : ICommandStatus
     {
         try
         {
+            Console.CursorVisible = false;
             Console.SetCursorPosition(StartingCursorLeft, StartingCursorTop);
             var (pos, line) = GetCursorRelativePosition();
             var cursorTop = StartingCursorTop;
@@ -88,12 +106,12 @@ public class BasicStatus : ICommandStatus
                 RewriteLine();
                 return;
             }
-
-            Console.Write(string.Concat(Input));
+            Console.Write(Input);
             Console.SetCursorPosition(PositiveModulo(cursorLeft, Console.BufferWidth), cursorTop);
         }
         catch (Exception e)
         {
+            Console.CursorVisible = true;
             Console.WriteLine(e.Message);
         }
     }
@@ -110,9 +128,9 @@ public class BasicStatus : ICommandStatus
 
     public void ClearLine()
     {
-        var cursorLeft = InputIsOnNewLine() ? 0 : this.Prompt.Length;
+        var cursorLeft = InputIsOnNewLine() ? 0 : Prompt.Length;
         Console.SetCursorPosition(cursorLeft, Console.CursorTop);
-        Console.Write(new string(' ', this.Input.Count + 5));
+        Console.Write(new string(' ', Input.Count + 5));
     }
 
     public int GetNewlines() =>
@@ -124,6 +142,7 @@ public class BasicStatus : ICommandStatus
     {
         IncrementPositionBy(pos - InputPosition);
     }
+
     public void IncrementPositionBy(int increment)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(increment);
@@ -136,8 +155,8 @@ public class BasicStatus : ICommandStatus
         InputPosition += increment;
         var (cursorLeftPosition, _) = GetCursorRelativePosition();
         var cursorTopPosition = Console.CursorTop;
-        if (Console.CursorLeft + 1 >= Console.BufferWidth 
-            || Input[InputPosition-1] == '\n')
+        if (Console.CursorLeft + 1 >= Console.BufferWidth
+            || Input[InputPosition - 1] == '\n')
         {
             Debug.Print("Jumping to the next line");
             cursorLeftPosition = 0;
@@ -166,7 +185,7 @@ public class BasicStatus : ICommandStatus
             Console.SetCursorPosition(Prompt.Length, StartingCursorTop);
             return;
         }
-        
+
         var (cursorLeftPosition, _) = GetCursorRelativePosition();
         var cursorTopPosition = Console.CursorTop;
         if (GetCurrentLineForInput() == 0)
@@ -178,35 +197,24 @@ public class BasicStatus : ICommandStatus
         Console.SetCursorPosition(cursorLeftPosition, cursorTopPosition);
     }
 
-    public void Start()
-    {
-        Console.Write(Prompt);
-        Input = [];
-        StartingCursorLeft = Prompt.Length;
-        StartingCursorTop = Console.CursorTop;
-        InputPosition = 0;
-    }
-
     public void Reset(string output)
     {
     }
 
-    public static KeyMap[] DefaultKeyMap(BasicStatus ms)
-    {
-        return 
-        [ 
-            new KeyMap(LeftArrow, new CursorLeftCommand(ms)),
-            new KeyMap(Control, H, new CursorLeftCommand(ms)),
-            new KeyMap(RightArrow, new CursorRightCommand(ms)),
-            new KeyMap(Control, L, new CursorRightCommand(ms)),
-            new KeyMap(Home, new MoveCursorToStartCommand(ms)),
-            new KeyMap(Control, S, new MoveCursorToStartCommand(ms)),
-            new KeyMap(End, new MoveCursorToEndCommand(ms)),
-            new KeyMap(Control, E, new MoveCursorToEndCommand(ms)),
-            new KeyMap(Delete, new DeleteCharToTheRightCommand(ms)),
-            new KeyMap(Backspace, new DeleteCharToTheLeftCommand(ms)),
-            new KeyMap(new ExecuteCommand(ms), new FuncKeyCondition("Enter when available", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && Console.KeyAvailable)),
-            new KeyMap(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
+    public static KeyMap[] DefaultKeyMap(BasicStatus ms) => [
+            new(LeftArrow, new CursorLeftCommand(ms)),
+            new(Control, H, new CursorLeftCommand(ms)),
+            new(RightArrow, new CursorRightCommand(ms)),
+            new(Control, L, new CursorRightCommand(ms)),
+            new(Home, new MoveCursorToStartCommand(ms)),
+            new(Control, S, new MoveCursorToStartCommand(ms)),
+            new(End, new MoveCursorToEndCommand(ms)),
+            new(Control, E, new MoveCursorToEndCommand(ms)),
+            new(Delete, new DeleteCharToTheRightCommand(ms)),
+            new(Backspace, new DeleteCharToTheLeftCommand(ms)),
+            new(
+                new FuncKeyCondition("Enter when available", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable),
+                new ExecuteCommand(ms)),
+            new(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
         ];
-    }
 }

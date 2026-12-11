@@ -23,6 +23,6 @@ while (true)
     ac.Completions = ["foo", "bar", "baz"];
     var cmd = ip.Run();
     if (cmd == quitCommand)
-        Environment.Exit(0);
+        return 0;
     Console.WriteLine($"Last command was: {cmd}");
 }

@@ -13,4 +13,9 @@ public class InsertCharacterCommand(BasicStatus mainStatus, char character) : Co
     }
 
     public override ICommandStatus Status => mainStatus;
+    public override string ToString()
+    {
+        var charRep = Character == '\n' ? @"\n" : Character.ToString();
+        return $"{base.ToString()} {charRep}";
+    }
 }
