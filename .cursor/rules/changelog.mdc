@@ -1,0 +1,18 @@
+---
+description: Keep a Changelog Unreleased hygiene for this NuGet library
+alwaysApply: true
+---
+
+# Changelog
+
+Canonical file: `CHANGELOG.md`. Package publish is `.github/workflows/publish.yml` (`workflow_dispatch` with an optional version).
+
+1. While working, update bullets under `## [Unreleased]` **only when the change affects the user** (behavior, public API, packaging, docs they read, config/compatibility, etc.). Skip the changelog for internal refactors, renames, test-only work, agent rules, and other non-user-visible edits.
+2. **Unreleased is relative to the latest versioned release**, not a diary of every edit in the working tree:
+   - Describe the net user-facing delta vs that release. Prefer one clear bullet per feature/behavior.
+   - If you add something and later refine it before release, **edit the existing Unreleased bullet** so it describes the final behavior. Do **not** append a separate Fixed/Changed for that refinement.
+   - Use **Fixed** / **Changed** only for issues or behavior that already shipped in the latest versioned release (or when merging Unreleased bullets would be misleading).
+   - Drop or rewrite bullets that no longer apply after a redesign in the same Unreleased cycle.
+3. To cut a version: rename that section to `## [x.y.z] - YYYY-MM-DD`, set `<Version>` in `InteractivePrompt/InteractivePrompt.csproj` to match if needed, update compare links at the bottom if present, and tell the user to run the **Publish to NuGet** workflow (they commit/push themselves).
+
+Do **not** commit or push yourself (see no-git-commit-push rule).

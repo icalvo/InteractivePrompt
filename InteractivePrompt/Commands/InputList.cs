@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 
 namespace Icm.Commands;
 
@@ -16,11 +16,15 @@ public class InputList : IEnumerable<char>
     {
         _charList = [];
     }
+
     public int NewLineCount { get; private set; }
 
     public static implicit operator InputList(string text) => new(text);
+
     public IEnumerator<char> GetEnumerator() => _charList.GetEnumerator();
+
     public int Count => _charList.Count;
+
     public void Insert(int index, char item)
     {
         _charList.Insert(index, item);
@@ -35,6 +39,10 @@ public class InputList : IEnumerable<char>
     }
 
     public char this[int index] => _charList[index];
+
     public List<char> this[Range index] => _charList[index];
+
     IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)_charList).GetEnumerator();
+
+    public override string ToString() => new([.. _charList]);
 }

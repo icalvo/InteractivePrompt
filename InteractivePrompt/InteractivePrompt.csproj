@@ -1,13 +1,28 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Icm</RootNamespace>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>true</IsPackable>
+    <PackageId>Ic.InteractivePrompt</PackageId>
+    <Version>1.0.0-beta01</Version>
+    <Title>InteractivePrompt</Title>
+    <Authors>Ignacio Calvo</Authors>
+    <Description>REPL building blocks for console apps: command history, word completion, and shell-style line editing. You provide the prompt and the eval.</Description>
+    <Copyright>Copyright Ignacio Calvo</Copyright>
+    <PackageProjectUrl>https://github.com/icalvo/InteractivePrompt</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/icalvo/InteractivePrompt</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>shell;repl;prompt;interactive;console</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>InteractivePrompt.png</PackageIcon>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="Properties\InteractivePrompt.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

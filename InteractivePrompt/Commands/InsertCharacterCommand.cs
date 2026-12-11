@@ -1,4 +1,4 @@
-﻿namespace Icm.Commands;
+namespace Icm.Commands;
 
 public class InsertCharacterCommand(BasicStatus mainStatus, char character) : CommandBase
 {
@@ -11,5 +11,9 @@ public class InsertCharacterCommand(BasicStatus mainStatus, char character) : Co
     }
 
     public override ICommandStatus Status => mainStatus;
-    public override string ToString() => $"{nameof(InsertCharacterCommand)} {Utils.EscapeChar(Character)}";
+    public override string ToString()
+    {
+        var charRep = Character == '\n' ? @"\n" : Character.ToString();
+        return $"{base.ToString()} {charRep}";
+    }
 }

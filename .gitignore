@@ -116,7 +116,11 @@ sql/
 *.Cache
 ClientBin/
 [Ss]tyle[Cc]op.*
+!stylecop.json
 ~$*
+.idea/
+artifacts/
+
 *~
 *.dbmdl
 *.[Pp]ublish.xml

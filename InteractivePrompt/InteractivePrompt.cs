@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Icm.Commands;
 
 namespace Icm;
@@ -11,17 +10,16 @@ public class InteractivePrompt
 
     public InteractivePrompt(params IEnumerable<KeyMap> keyMaps)
     {
-        var keyMapArray = keyMaps as KeyMap[] ?? keyMaps.ToArray();
+        var keyMapArray = keyMaps as KeyMap[] ?? [.. keyMaps];
         // var unmappedCommands = Enum.GetValues<InteractivePromptCommandKind>()
         //     .Except(comboArray.Select(x => x.Command.CommandKind))
         //     .ToArray();
         // if (unmappedCommands.Length > 0)
         //     throw new ArgumentException("The following commands are not mapped: " + string.Join(", ", unmappedCommands), nameof(combos));
         _keyMaps = keyMapArray;
-        _statuses = _keyMaps
+        _statuses = [.. _keyMaps
             .Select(x => x.Command.Status)
-            .Distinct(ReferenceEqualityComparer<ICommandStatus>.Instance)
-            .ToArray();
+            .Distinct(ReferenceEqualityComparer<ICommandStatus>.Instance)];
     }
 
     /// <summary>
@@ -37,7 +35,7 @@ public class InteractivePrompt
         {
             command = ReadKeyCombo(mainStatus);
             command?.Run();
-            Debug.WriteLineIf(command is not null, $"Command finished! InputPosition: {mainStatus.InputPosition} Cursor: {Console.GetCursorPosition()}");
+            Debug.WriteLineIf(command is not null, $"Command finished! InputPosition: {mainStatus.InputPosition} Cursor: {Console.GetCursorPosition()} RelPos: {mainStatus.GetCursorRelativePosition()}");
             mainStatus.LastCommand = command ?? mainStatus.LastCommand;
         } while (command is not ExecuteCommand);
 
@@ -55,8 +53,7 @@ public class InteractivePrompt
             var key = Console.ReadKey(true);
             var mod = key.Modifiers == ConsoleModifiers.None ? "" : key.Modifiers + " ";
             Debug.WriteLine($"READ KEY: {mod}{key.Key}");
-            candidates = candidates.Where(c => c.KeyConditions.ElementAtOrDefault(index)?.IsMatch(key) ?? false)
-                .ToArray();
+            candidates = [.. candidates.Where(c => c.KeyConditions.ElementAtOrDefault(index)?.IsMatch(key) ?? false)];
             if (candidates.Length == 1 && candidates[0].KeyConditions.Length == index + 1)
             {
                 var command = candidates[0].Command;
@@ -97,23 +94,9 @@ public class InteractivePrompt
         }
     }
 
-    private TStatus GetStatus<TStatus>() where TStatus : ICommandStatus
+    private TStatus GetStatus<TStatus>()
+        where TStatus : ICommandStatus
     {
         return _statuses.OfType<TStatus>().Single();
-    }
-
-    private sealed class ReferenceEqualityComparer<T> : IEqualityComparer<T> where T : class
-    {
-        public static IEqualityComparer<T> Instance { get; } = new ReferenceEqualityComparer<T>();
-        public bool Equals(T? x, T? y) => ReferenceEquals(x, y);
-        public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
-    }
-}
-
-public static class EnumerableExtensions
-{
-    public static IEnumerable<T> WithoutNulls<T>(this IEnumerable<T?> source) where T : class
-    {
-        return source.Where(x => x != null)!;
     }
 }

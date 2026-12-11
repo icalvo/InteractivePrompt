@@ -2,23 +2,24 @@
 
 public class AutocompleteStatus : ICommandStatus
 {
-    public IEnumerable<string>? Completions;
-    public IEnumerator<string>? WordIterator;
-    public string? Completion;
+    public IEnumerable<string>? Completions { get; set; }
+
+    public IEnumerator<string>? WordIterator { get; set; }
+
+    public string? Completion { get; set; }
 
     public void Start()
     {
     }
 
-    void ICommandStatus.Reset(string output)
+    public void Reset(string output)
     {
         WordIterator?.Dispose();
     }
-    public static KeyMap[] DefaultKeyMap(AutocompleteStatus ac, BasicStatus ms)
-    {
-        return [
-            new KeyMap(ConsoleKey.Tab, new AutocompleteForwardCommand(ms, ac)),
-            new KeyMap(ConsoleModifiers.Shift, ConsoleKey.Tab, new AutocompleteBackwardCommand(ms, ac))
-        ];
-    }
+
+    public static KeyMap[] DefaultKeyMap(AutocompleteStatus ac, BasicStatus ms) =>
+    [
+        new(ConsoleKey.Tab, new AutocompleteForwardCommand(ms, ac)),
+        new(ConsoleModifiers.Shift, ConsoleKey.Tab, new AutocompleteBackwardCommand(ms, ac)),
+    ];
 }
