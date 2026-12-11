@@ -16,12 +16,9 @@ public class ExecuteCommand(BasicStatus mainStatus, string? presetCommand = null
             cmd = presetCommand;
         }
         else
-        { 
-            var newlines = mainStatus.GetNewlines();
-            for (int i = 0; i < newlines + 1; i++)
-            {
-                Console.WriteLine();
-            }
+        {
+            mainStatus.IncrementPositionTo(mainStatus.Input.Count);
+            Console.WriteLine();
 
             cmd = string.Concat(mainStatus.Input);
         }

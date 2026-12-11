@@ -6,7 +6,6 @@ public class DeleteCharToTheRightCommand(BasicStatus mainStatus) : CommandBase
     {
         if (mainStatus.InputPosition >= mainStatus.Input.Count) return;
         mainStatus.Input.RemoveAt(mainStatus.InputPosition);
-        mainStatus.ClearLine();
         mainStatus.RewriteLine();
     }
 

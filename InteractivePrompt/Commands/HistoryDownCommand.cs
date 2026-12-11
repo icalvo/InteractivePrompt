@@ -7,20 +7,16 @@ public class HistoryDownCommand(BasicStatus mainStatus, HistoryStatus status) : 
         if (status.InputHistoryPosition < status.InputHistory.Count - 1)
         {
             status.InputHistoryPosition += 1;
-            mainStatus.ClearLine();
-
-            // ToList() so we make a copy and don't use the reference in the list
             mainStatus.Input = status.InputHistory[status.InputHistoryPosition];
-            mainStatus.RewriteLine();
             mainStatus.InputPosition = mainStatus.Input.Count;
+            mainStatus.RewriteLine();
         }
         else
         {
             status.InputHistoryPosition = status.InputHistory.Count;
-            mainStatus.ClearLine();
-            Console.SetCursorPosition(mainStatus.Prompt.Length, Console.CursorTop);
             mainStatus.Input = [];
             mainStatus.InputPosition = 0;
+            mainStatus.RewriteLine();
         }
     }
 

@@ -34,7 +34,19 @@ public class InteractivePrompt
         do
         {
             command = ReadKeyCombo(mainStatus);
-            command?.Run();
+            if (command is not null)
+            {
+                Console.CursorVisible = false;
+                try
+                {
+                    command.Run();
+                }
+                finally
+                {
+                    Console.CursorVisible = true;
+                }
+            }
+
             Debug.WriteLineIf(command is not null, $"Command finished! InputPosition: {mainStatus.InputPosition} Cursor: {Console.GetCursorPosition()} RelPos: {mainStatus.GetCursorRelativePosition()}");
             mainStatus.LastCommand = command ?? mainStatus.LastCommand;
         } while (command is not ExecuteCommand);

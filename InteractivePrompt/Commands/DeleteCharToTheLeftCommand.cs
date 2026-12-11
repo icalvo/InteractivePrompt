@@ -7,7 +7,6 @@ public class DeleteCharToTheLeftCommand(BasicStatus mainStatus) : CommandBase
         if (mainStatus.InputPosition <= 0) return;
         mainStatus.InputPosition--;
         mainStatus.Input.RemoveAt(mainStatus.InputPosition);
-        mainStatus.ClearLine();
         mainStatus.RewriteLine();
     }
 

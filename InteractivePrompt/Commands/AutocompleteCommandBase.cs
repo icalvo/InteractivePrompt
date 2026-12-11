@@ -22,7 +22,6 @@ public abstract class AutocompleteCommandBase(BasicStatus mainStatus, Autocomple
             }
 
             existingIterator.MoveNext();
-            mainStatus.ClearLine();
             if (status.Completion is { } previousCompletion)
             {
                 for (var i = 0; i < previousCompletion.Length; i++)
@@ -37,18 +36,14 @@ public abstract class AutocompleteCommandBase(BasicStatus mainStatus, Autocomple
                     mainStatus.Input.RemoveAt(--mainStatus.InputPosition);
                 }
             }
-
-            mainStatus.RewriteLine();
         }
         else
         {
-            mainStatus.ClearLine();
             for (var i = 0; i < string.Concat(word).Length; i++)
             {
                 mainStatus.Input.RemoveAt(--mainStatus.InputPosition);
             }
 
-            mainStatus.RewriteLine();
             status.WordIterator = GetMatch(completionList, string.Concat(word), isForwardDirection).GetEnumerator();
             while (status.WordIterator.Current is null)
             {
@@ -58,11 +53,11 @@ public abstract class AutocompleteCommandBase(BasicStatus mainStatus, Autocomple
 
         if (status.WordIterator is not { } wordIterator || wordIterator.Current is not { } completion)
         {
+            mainStatus.RewriteLine();
             return;
         }
 
         status.Completion = completion;
-        mainStatus.ClearLine();
         foreach (var c in completion)
         {
             mainStatus.Input.Insert(mainStatus.InputPosition++, c);

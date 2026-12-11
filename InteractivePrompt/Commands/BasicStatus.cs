@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using static System.ConsoleKey;
 using static System.ConsoleModifiers;
 
@@ -6,6 +7,8 @@ namespace Icm.Commands;
 
 public class BasicStatus : ICommandStatus
 {
+    private readonly List<(int StartCol, int Length)> _renderedRows = [];
+
     public string Prompt { get; set; } = string.Empty;
 
     public int InputPosition { get; set; }
@@ -20,120 +23,220 @@ public class BasicStatus : ICommandStatus
 
     public void Start()
     {
+        Console.CursorVisible = true;
         Console.Write(Prompt);
         Input = [];
-        StartingCursorLeft = Prompt.Length;
+        StartingCursorLeft = Console.CursorLeft;
         StartingCursorTop = Console.CursorTop;
         InputPosition = 0;
+        _renderedRows.Clear();
     }
 
     /// <summary>
-    /// Gets the cursor position relative to the current line it is on
+    /// Gets the cursor position (column, row offset from <see cref="StartingCursorTop"/>)
+    /// for the current <see cref="InputPosition"/>, accounting for newlines and console wrapping.
     /// </summary>
-    public (int pos, int line) GetCursorRelativePosition()
+    public (int pos, int line) GetCursorRelativePosition() => GetCursorRelativePosition(InputPosition);
+
+    private (int Col, int Row) GetCursorRelativePosition(int index)
     {
-        var currentPos = 0;
-        var currentLine = 0;
-        for (var i = 0; i < Input.Count; i++)
+        var width = Math.Max(1, Console.BufferWidth);
+        var col = StartingCursorLeft;
+        var row = 0;
+        var limit = Math.Clamp(index, 0, Input.Count);
+
+        for (var i = 0; i < limit; i++)
         {
             if (Input[i] == '\n')
             {
-                currentLine++;
-                currentPos = 0;
+                row++;
+                col = 0;
             }
             else
             {
-                currentPos++;
-            }
-            if (i == InputPosition)
-            {
-                break;
+                col++;
+                if (col >= width)
+                {
+                    col = 0;
+                    row++;
+                }
             }
         }
 
-        if (currentLine == 0)
+        Debug.Print($"Cursor relative position: {col}, {row}");
+        return (col, row);
+    }
+
+    private List<(int StartCol, string Text)> BuildVisualRows(int width)
+    {
+        var rows = new List<(int StartCol, string Text)>();
+        var startCol = StartingCursorLeft;
+        var current = new StringBuilder();
+
+        foreach (var c in Input)
         {
-            currentPos += Prompt.Length;
+            if (c == '\n')
+            {
+                rows.Add((startCol, current.ToString()));
+                current.Clear();
+                startCol = 0;
+            }
+            else
+            {
+                current.Append(c);
+                if (startCol + current.Length >= width)
+                {
+                    rows.Add((startCol, current.ToString()));
+                    current.Clear();
+                    startCol = 0;
+                }
+            }
         }
-        Debug.Print($"Cursor relative position: {currentPos}, {currentLine}");
-        return (currentPos, currentLine);
+
+        rows.Add((startCol, current.ToString()));
+        return rows;
     }
 
     /// <summary>
-    /// A hacktastic way to scroll the buffer - WriteLine
+    /// Scrolls the console buffer down by the given number of lines and updates <see cref="StartingCursorTop"/>.
     /// </summary>
-    /// <param name="lines">Number of lines to scroll</param>
-    private void ScrollBuffer(int lines = 0)
+    /// <param name="lines">Number of lines to scroll.</param>
+    private void ScrollBuffer(int lines)
     {
-        for (var i = 0; i <= lines; i++)
-            Console.WriteLine("");
-        Console.SetCursorPosition(0, Console.CursorTop - lines);
-        StartingCursorTop = Console.CursorTop - lines;
+        if (lines <= 0)
+        {
+            return;
+        }
+
+        Console.SetCursorPosition(0, Console.BufferHeight - 1);
+        for (var i = 0; i < lines; i++)
+        {
+            Console.WriteLine();
+        }
+
+        StartingCursorTop = Math.Max(0, StartingCursorTop - lines);
     }
 
     public int GetCurrentLineForInput() => Input[..InputPosition].Count(a => a == '\n');
 
     /// <summary>
-    /// RewriteLine will rewrite every character in the input List, and given the inputPosition
-    /// will determine whether to continue to the next line
+    /// RewriteLine will rewrite every character in the input List, clear any leftover characters
+    /// from previous renders, and place the cursor at <see cref="InputPosition"/>.
     /// </summary>
     public void RewriteLine()
     {
         try
         {
-            Console.CursorVisible = false;
-            Console.SetCursorPosition(StartingCursorLeft, StartingCursorTop);
-            var (pos, line) = GetCursorRelativePosition();
-            var cursorTop = StartingCursorTop;
-            int cursorLeft;
+            var width = Math.Max(1, Console.BufferWidth);
+            var rows = BuildVisualRows(width);
 
-            if (GetCurrentLineForInput() == 0)
+            // If the rendered input would exceed the buffer height, scroll first so all rows fit.
+            var overflow = StartingCursorTop + rows.Count - Console.BufferHeight;
+            if (overflow > 0)
             {
-                cursorTop += (InputPosition + Prompt.Length) / Console.BufferWidth;
-                cursorLeft = InputPosition + Prompt.Length;
-            }
-            else
-            {
-                cursorTop += line;
-                cursorLeft = pos - 1;
+                ScrollBuffer(overflow);
             }
 
-            // if the new vertical cursor position is going to exceed the buffer height (i.e., we are
-            // at the bottom of console) then we need to scroll the buffer however much we are about to exceed by
-            if (cursorTop >= Console.BufferHeight)
+            for (var r = 0; r < rows.Count; r++)
             {
-                ScrollBuffer(cursorTop - Console.BufferHeight + 1);
-                RewriteLine();
-                return;
+                var rowTop = StartingCursorTop + r;
+                if (rowTop >= Console.BufferHeight)
+                {
+                    break;
+                }
+
+                var (startCol, text) = rows[r];
+                var clampedStart = Math.Clamp(startCol, 0, width - 1);
+                Console.SetCursorPosition(clampedStart, rowTop);
+                Console.Write(text);
+
+                if (r < _renderedRows.Count)
+                {
+                    var (prevStartCol, prevLength) = _renderedRows[r];
+                    var prevEndCol = Math.Min(prevStartCol + prevLength, width);
+                    var newEndCol = Math.Min(clampedStart + text.Length, width);
+                    if (prevEndCol > newEndCol)
+                    {
+                        Console.Write(new string(' ', prevEndCol - newEndCol));
+                    }
+                }
             }
-            Console.Write(Input);
-            Console.SetCursorPosition(PositiveModulo(cursorLeft, Console.BufferWidth), cursorTop);
+
+            // Clear any extra rows left over from a taller previous render.
+            for (var r = rows.Count; r < _renderedRows.Count; r++)
+            {
+                var rowTop = StartingCursorTop + r;
+                if (rowTop >= Console.BufferHeight)
+                {
+                    break;
+                }
+
+                var (prevStartCol, prevLength) = _renderedRows[r];
+                if (prevLength <= 0)
+                {
+                    continue;
+                }
+
+                var clampedStart = Math.Clamp(prevStartCol, 0, width - 1);
+                var clearLength = Math.Min(prevLength, width - clampedStart);
+                Console.SetCursorPosition(clampedStart, rowTop);
+                Console.Write(new string(' ', clearLength));
+            }
+
+            _renderedRows.Clear();
+            foreach (var (startCol, text) in rows)
+            {
+                _renderedRows.Add((startCol, text.Length));
+            }
+
+            SetCursorToInputPosition();
         }
         catch (Exception e)
         {
-            Console.CursorVisible = true;
             Console.WriteLine(e.Message);
         }
     }
-
-    private bool InputIsOnNewLine() => InputPosition + Prompt.Length > Console.BufferWidth - 1;
 
     public static int PositiveModulo(int x, int m) => ((x % m) + m) % m;
 
     public void ClearLine()
     {
-        var cursorLeft = InputIsOnNewLine() ? 0 : Prompt.Length;
-        Console.SetCursorPosition(cursorLeft, Console.CursorTop);
-        Console.Write(new string(' ', Input.Count + 5));
+        var width = Math.Max(1, Console.BufferWidth);
+        for (var r = 0; r < _renderedRows.Count; r++)
+        {
+            var rowTop = StartingCursorTop + r;
+            if (rowTop >= Console.BufferHeight)
+            {
+                break;
+            }
+
+            var (startCol, length) = _renderedRows[r];
+            if (length <= 0)
+            {
+                continue;
+            }
+
+            var clampedStart = Math.Clamp(startCol, 0, width - 1);
+            var clearLength = Math.Min(length, width - clampedStart);
+            Console.SetCursorPosition(clampedStart, rowTop);
+            Console.Write(new string(' ', clearLength));
+        }
+
+        _renderedRows.Clear();
+        Console.SetCursorPosition(
+            Math.Clamp(StartingCursorLeft, 0, width - 1),
+            Math.Clamp(StartingCursorTop, 0, Math.Max(0, Console.BufferHeight - 1)));
     }
 
-    public int GetNewlines() =>
-        Input.Count(a => a == '\n') > Input.Count / Console.BufferWidth
-            ? Input.Count(a => a == '\n')
-            : Input.Count / Console.BufferWidth;
+    public int GetNewlines() => BuildVisualRows(Math.Max(1, Console.BufferWidth)).Count - 1;
 
     public void IncrementPositionTo(int pos)
     {
+        if (pos <= InputPosition)
+        {
+            return;
+        }
+
         IncrementPositionBy(pos - InputPosition);
     }
 
@@ -146,23 +249,19 @@ public class BasicStatus : ICommandStatus
             return;
         }
 
-        InputPosition += increment;
-        var (cursorLeftPosition, _) = GetCursorRelativePosition();
-        var cursorTopPosition = Console.CursorTop;
-        if (Console.CursorLeft + 1 >= Console.BufferWidth
-            || Input[InputPosition - 1] == '\n')
-        {
-            Debug.Print("Jumping to the next line");
-            cursorLeftPosition = 0;
-            cursorTopPosition = Console.CursorTop + 1;
-        }
-
-        var left = cursorLeftPosition % Console.BufferWidth;
-        var top = cursorTopPosition;
-        Console.SetCursorPosition(left, top);
+        InputPosition = Math.Min(Input.Count, InputPosition + increment);
+        SetCursorToInputPosition();
     }
 
-    public void DecrementPositionTo(int pos) => DecrementPositionBy(InputPosition - pos);
+    public void DecrementPositionTo(int pos)
+    {
+        if (pos >= InputPosition)
+        {
+            return;
+        }
+
+        DecrementPositionBy(InputPosition - pos);
+    }
 
     public void DecrementPositionBy(int dec)
     {
@@ -173,22 +272,16 @@ public class BasicStatus : ICommandStatus
             return;
         }
 
-        InputPosition -= dec;
-        if (InputPosition == 0)
-        {
-            Console.SetCursorPosition(Prompt.Length, StartingCursorTop);
-            return;
-        }
+        InputPosition = Math.Max(0, InputPosition - dec);
+        SetCursorToInputPosition();
+    }
 
-        var (cursorLeftPosition, _) = GetCursorRelativePosition();
-        var cursorTopPosition = Console.CursorTop;
-        if (GetCurrentLineForInput() == 0)
-            cursorLeftPosition %= Console.BufferWidth;
-
-        if (Console.CursorLeft == 0)
-            cursorTopPosition = Console.CursorTop - 1;
-
-        Console.SetCursorPosition(cursorLeftPosition, cursorTopPosition);
+    private void SetCursorToInputPosition()
+    {
+        var (col, row) = GetCursorRelativePosition(InputPosition);
+        var left = Math.Clamp(col, 0, Math.Max(0, Console.BufferWidth - 1));
+        var top = Math.Clamp(StartingCursorTop + row, 0, Math.Max(0, Console.BufferHeight - 1));
+        Console.SetCursorPosition(left, top);
     }
 
     public void Reset(string output)
@@ -209,6 +302,9 @@ public class BasicStatus : ICommandStatus
             new(
                 new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable),
                 new ExecuteCommand(ms)),
+            new(
+                new FuncKeyCondition("Enter when more keys queued (paste)", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && Console.KeyAvailable),
+                new InsertCharacterCommand(ms, '\n')),
             new(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
         ];
 }
