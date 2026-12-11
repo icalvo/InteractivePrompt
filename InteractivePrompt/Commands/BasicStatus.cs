@@ -6,7 +6,7 @@ namespace Icm.Commands;
 
 public class BasicStatus : ICommandStatus
 {
-    public string Prompt = string.Empty;
+    public string Prompt = "";
     public int InputPosition;
     public InputList Input = new();
     public int StartingCursorLeft;
@@ -24,7 +24,7 @@ public class BasicStatus : ICommandStatus
         {
             if (Input[i] == '\n')
             {
-                currentLine += 1;
+                currentLine++;
                 currentPos = 0;
             }
             if (i == InputPosition)
@@ -33,7 +33,7 @@ public class BasicStatus : ICommandStatus
             }
             currentPos++;
         }
-        
+
         if (currentLine == 0)
         {
             currentPos += Prompt.Length;
@@ -45,7 +45,7 @@ public class BasicStatus : ICommandStatus
     /// <summary>
     /// A hacktastic way to scroll the buffer - WriteLine
     /// </summary>
-    /// <param name="lines"></param>
+    /// <param name="lines">Number of lines to scroll</param>
     private void ScrollBuffer(int lines = 0)
     {
         for (var i = 0; i <= lines; i++)
@@ -98,21 +98,15 @@ public class BasicStatus : ICommandStatus
         }
     }
 
-    private bool InputIsOnNewLine()
-    {
-        return InputPosition + Prompt.Length > Console.BufferWidth - 1;
-    }
+    private bool InputIsOnNewLine() => InputPosition + Prompt.Length > Console.BufferWidth - 1;
 
-    public static int PositiveModulo(int x, int m)
-    {
-        return (x % m + m) % m;
-    }
+    public static int PositiveModulo(int x, int m) => ((x % m) + m) % m;
 
     public void ClearLine()
     {
-        var cursorLeft = InputIsOnNewLine() ? 0 : this.Prompt.Length;
+        var cursorLeft = InputIsOnNewLine() ? 0 : Prompt.Length;
         Console.SetCursorPosition(cursorLeft, Console.CursorTop);
-        Console.Write(new string(' ', this.Input.Count + 5));
+        Console.Write(new string(' ', Input.Count + 5));
     }
 
     public int GetNewlines() =>
@@ -120,10 +114,7 @@ public class BasicStatus : ICommandStatus
             ? Input.Count(a => a == '\n')
             : Input.Count / Console.BufferWidth;
 
-    public void IncrementPositionTo(int pos)
-    {
-        IncrementPositionBy(pos - InputPosition);
-    }
+    public void IncrementPositionTo(int pos) => IncrementPositionBy(pos - InputPosition);
     public void IncrementPositionBy(int increment)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(increment);
@@ -136,8 +127,8 @@ public class BasicStatus : ICommandStatus
         InputPosition += increment;
         var (cursorLeftPosition, _) = GetCursorRelativePosition();
         var cursorTopPosition = Console.CursorTop;
-        if (Console.CursorLeft + 1 >= Console.BufferWidth 
-            || Input[InputPosition-1] == '\n')
+        if (Console.CursorLeft + 1 >= Console.BufferWidth
+            || Input[InputPosition - 1] == '\n')
         {
             Debug.Print("Jumping to the next line");
             cursorLeftPosition = 0;
@@ -166,7 +157,7 @@ public class BasicStatus : ICommandStatus
             Console.SetCursorPosition(Prompt.Length, StartingCursorTop);
             return;
         }
-        
+
         var (cursorLeftPosition, _) = GetCursorRelativePosition();
         var cursorTopPosition = Console.CursorTop;
         if (GetCurrentLineForInput() == 0)
@@ -191,22 +182,18 @@ public class BasicStatus : ICommandStatus
     {
     }
 
-    public static KeyMap[] DefaultKeyMap(BasicStatus ms)
-    {
-        return 
-        [ 
-            new KeyMap(LeftArrow, new CursorLeftCommand(ms)),
-            new KeyMap(Control, H, new CursorLeftCommand(ms)),
-            new KeyMap(RightArrow, new CursorRightCommand(ms)),
-            new KeyMap(Control, L, new CursorRightCommand(ms)),
-            new KeyMap(Home, new MoveCursorToStartCommand(ms)),
-            new KeyMap(Control, S, new MoveCursorToStartCommand(ms)),
-            new KeyMap(End, new MoveCursorToEndCommand(ms)),
-            new KeyMap(Control, E, new MoveCursorToEndCommand(ms)),
-            new KeyMap(Delete, new DeleteCharToTheRightCommand(ms)),
-            new KeyMap(Backspace, new DeleteCharToTheLeftCommand(ms)),
-            new KeyMap(new ExecuteCommand(ms), new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable)),
-            new KeyMap(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
-        ];
-    }
+    public static KeyMap[] DefaultKeyMap(BasicStatus ms) => [
+        new KeyMap(LeftArrow, new CursorLeftCommand(ms)),
+        new KeyMap(Control, H, new CursorLeftCommand(ms)),
+        new KeyMap(RightArrow, new CursorRightCommand(ms)),
+        new KeyMap(Control, L, new CursorRightCommand(ms)),
+        new KeyMap(Home, new MoveCursorToStartCommand(ms)),
+        new KeyMap(Control, S, new MoveCursorToStartCommand(ms)),
+        new KeyMap(End, new MoveCursorToEndCommand(ms)),
+        new KeyMap(Control, E, new MoveCursorToEndCommand(ms)),
+        new KeyMap(Delete, new DeleteCharToTheRightCommand(ms)),
+        new KeyMap(Backspace, new DeleteCharToTheLeftCommand(ms)),
+        new KeyMap(new ExecuteCommand(ms), new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable)),
+        new KeyMap(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
+    ];
 }

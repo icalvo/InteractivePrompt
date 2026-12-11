@@ -7,10 +7,9 @@ public class InsertCharacterCommand(BasicStatus mainStatus, char character) : Co
     public override void Run()
     {
         mainStatus.Input.Insert(mainStatus.InputPosition++, Character);
-        
-        // Console.Write(string.Concat(Character));
         mainStatus.RewriteLine();
     }
 
     public override ICommandStatus Status => mainStatus;
+    public override string ToString() => $"{nameof(InsertCharacterCommand)} {Utils.EscapeChar(Character)}";
 }

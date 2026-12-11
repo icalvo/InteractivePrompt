@@ -8,10 +8,10 @@ public class InputList : IEnumerable<char>
 
     private InputList(string text)
     {
-        _charList = text.ToList();
+        _charList = [.. text];
         NewLineCount = _charList.Count(c => c == '\n');
     }
-    
+
     public InputList()
     {
         _charList = [];
@@ -24,14 +24,14 @@ public class InputList : IEnumerable<char>
     public void Insert(int index, char item)
     {
         _charList.Insert(index, item);
-        NewLineCount += item == '\n' ?  1 : 0;
+        NewLineCount += item == '\n' ? 1 : 0;
     }
 
     public void RemoveAt(int index)
     {
         var item = _charList[index];
         _charList.RemoveAt(index);
-        NewLineCount -= item == '\n' ?  1 : 0;
+        NewLineCount -= item == '\n' ? 1 : 0;
     }
 
     public char this[int index] => _charList[index];
