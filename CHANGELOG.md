@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Enter now submits the input line (key map no longer requires another key to already be queued)
+
 ### Changed
 
 - Target .NET 11; package as `Ic.InteractivePrompt` from the SDK-style csproj (MIT, README, icon, symbol package) instead of a `.nuspec`
