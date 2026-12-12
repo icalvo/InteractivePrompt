@@ -10,13 +10,7 @@ public class InteractivePrompt
 
     public InteractivePrompt(params IEnumerable<KeyMap> keyMaps)
     {
-        var keyMapArray = keyMaps as KeyMap[] ?? [.. keyMaps];
-        // var unmappedCommands = Enum.GetValues<InteractivePromptCommandKind>()
-        //     .Except(comboArray.Select(x => x.Command.CommandKind))
-        //     .ToArray();
-        // if (unmappedCommands.Length > 0)
-        //     throw new ArgumentException("The following commands are not mapped: " + string.Join(", ", unmappedCommands), nameof(combos));
-        _keyMaps = keyMapArray;
+        _keyMaps = keyMaps as KeyMap[] ?? [.. keyMaps];
         _statuses = [.. _keyMaps
             .Select(x => x.Command.Status)
             .Distinct(ReferenceEqualityComparer<ICommandStatus>.Instance)];

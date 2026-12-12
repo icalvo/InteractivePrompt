@@ -1,6 +1,6 @@
 ﻿namespace Icm;
 
-public interface IKeyCondition : IComparable<IKeyCondition>
+public interface IKeyCondition
 {
     bool IsMatch(ConsoleKeyInfo key);
 }

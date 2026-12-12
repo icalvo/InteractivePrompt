@@ -120,8 +120,6 @@ public class BasicStatus : ICommandStatus
         StartingCursorTop = Math.Max(0, StartingCursorTop - lines);
     }
 
-    public int GetCurrentLineForInput() => Input[..InputPosition].Count(a => a == '\n');
-
     /// <summary>
     /// RewriteLine will rewrite every character in the input List, clear any leftover characters
     /// from previous renders, and place the cursor at <see cref="InputPosition"/>.
@@ -300,37 +298,6 @@ public class BasicStatus : ICommandStatus
 
     public static int PositiveModulo(int x, int m) => ((x % m) + m) % m;
 
-    public void ClearLine()
-    {
-        var width = Math.Max(1, Console.BufferWidth);
-        for (var r = 0; r < _renderedRows.Count; r++)
-        {
-            var rowTop = StartingCursorTop + r;
-            if (rowTop >= Console.BufferHeight)
-            {
-                break;
-            }
-
-            var (startCol, length) = _renderedRows[r];
-            if (length <= 0)
-            {
-                continue;
-            }
-
-            var clampedStart = Math.Clamp(startCol, 0, width - 1);
-            var clearLength = Math.Min(length, width - clampedStart);
-            Console.SetCursorPosition(clampedStart, rowTop);
-            Console.Write(new string(' ', clearLength));
-        }
-
-        _renderedRows.Clear();
-        Console.SetCursorPosition(
-            Math.Clamp(StartingCursorLeft, 0, width - 1),
-            Math.Clamp(StartingCursorTop, 0, Math.Max(0, Console.BufferHeight - 1)));
-    }
-
-    public int GetNewlines() => BuildVisualRows(Math.Max(1, Console.BufferWidth)).Count - 1;
-
     public void IncrementPositionTo(int pos)
     {
         if (pos <= InputPosition)
@@ -407,5 +374,20 @@ public class BasicStatus : ICommandStatus
                 new FuncKeyCondition("Enter when more keys queued (paste)", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && Console.KeyAvailable),
                 new InsertCharacterCommand(ms, '\n')),
             new(Shift, Enter, new InsertCharacterCommand(ms, '\n'))
+        ];
+    public static KeyMap[] NoMultilineKeyMap(BasicStatus ms) => [
+            new(LeftArrow, new CursorLeftCommand(ms)),
+            new(Control, H, new CursorLeftCommand(ms)),
+            new(RightArrow, new CursorRightCommand(ms)),
+            new(Control, L, new CursorRightCommand(ms)),
+            new(Home, new MoveCursorToStartCommand(ms)),
+            new(Control, S, new MoveCursorToStartCommand(ms)),
+            new(End, new MoveCursorToEndCommand(ms)),
+            new(Control, E, new MoveCursorToEndCommand(ms)),
+            new(Delete, new DeleteCharToTheRightCommand(ms)),
+            new(Backspace, new DeleteCharToTheLeftCommand(ms)),
+            new(
+                new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable),
+                new ExecuteCommand(ms)),
         ];
 }
