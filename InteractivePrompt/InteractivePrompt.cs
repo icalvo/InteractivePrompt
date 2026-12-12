@@ -10,7 +10,7 @@ public class InteractivePrompt
 
     public InteractivePrompt(params IEnumerable<KeyMap> keyMaps)
     {
-        _keyMaps = keyMaps as KeyMap[] ?? [.. keyMaps];
+        _keyMaps = [.. keyMaps];
         _statuses = [.. _keyMaps
             .Select(x => x.Command.Status)
             .Distinct(ReferenceEqualityComparer<ICommandStatus>.Instance)];
