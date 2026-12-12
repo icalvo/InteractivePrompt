@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enter now submits the input line (key map no longer requires another key to already be queued)
 - The text cursor is visible while typing and stays hidden during line redraws so it doesn't flicker
 - Multi-line and wrapped line editing: cursor positioning, Left/Right/Home/End navigation, Backspace/Delete, history recall, pasted newlines, and Enter submission now work across multiple lines
+- Autocomplete no longer triggers when the cursor is not inside or at the end of a word
 
 ### Changed
 

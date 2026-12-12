@@ -6,11 +6,16 @@ public abstract class AutocompleteCommandBase(BasicStatus mainStatus, Autocomple
 {
     protected void RunAutocomplete(bool isForwardDirection)
     {
+        if (mainStatus.InputPosition <= 0 || char.IsWhiteSpace(mainStatus.Input[mainStatus.InputPosition - 1]))
+        {
+            return;
+        }
+
         var completionList = status.Completions?.ToList();
         if (completionList is not { Count: > 0 }) return;
         var tempPosition = mainStatus.InputPosition;
         var word = new List<char>();
-        while (tempPosition-- > 0 && !string.IsNullOrWhiteSpace(mainStatus.Input[tempPosition].ToString()))
+        while (tempPosition-- > 0 && !char.IsWhiteSpace(mainStatus.Input[tempPosition]))
             word.Insert(0, mainStatus.Input[tempPosition]);
         var lastCommandWasAutocomplete = mainStatus.LastCommand is AutocompleteCommandBase;
 
