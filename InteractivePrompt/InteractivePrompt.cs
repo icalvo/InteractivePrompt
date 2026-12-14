@@ -17,9 +17,9 @@ public class InteractivePrompt
     }
 
     /// <summary>
-    /// Run will start an interactive prompt
+    /// Starts an interactive line editor and returns the submitted string.
     /// </summary>
-    public string Run()
+    public string ReadLine()
     {
         StartStatuses();
 
@@ -43,13 +43,17 @@ public class InteractivePrompt
 
             Debug.WriteLineIf(command is not null, $"Command finished! InputPosition: {mainStatus.InputPosition} Cursor: {Console.GetCursorPosition()} RelPos: {mainStatus.GetCursorRelativePosition()}");
             mainStatus.LastCommand = command ?? mainStatus.LastCommand;
-        } while (command is not ExecuteCommand);
+        } while (command is not ReturnCommand);
 
-        string output = ((ExecuteCommand)command).GetCommand();
+        string output = ((ReturnCommand)command).GetResult();
 
         NotifySendToStatuses(output);
         return output;
     }
+
+    [Obsolete("Use ReadLine() instead.")]
+    public string Run() => ReadLine();
+
     private ICommand? ReadKeyCombo(BasicStatus mainStatus)
     {
         var candidates = _keyMaps;

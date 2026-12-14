@@ -3,9 +3,15 @@
 [![NuGet](https://img.shields.io/nuget/vpre/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A lightweight, extensible .NET framework for building interactive console prompts and line editors inside your own applications.
+A lightweight, extensible .NET library for building interactive console **line editors** inside your own applications.
 
-Instead of hardcoding a single REPL, `InteractivePrompt` decomposes a line editor into composable **statuses**, **commands**, and **key maps**. Use the built-in editing, history, and autocomplete modules out of the box—or plug in your own key bindings, multi-key chords, commands, and stateful behaviors.
+### Mission
+
+`InteractivePrompt` is only about **getting a line of text from the user**. It is not a command parser, REPL framework, or CLI application toolkit. `ReadLine()` returns a `string`; there is no further processing of that string. Hand the result to whatever you already use for argument parsing and command dispatch—for example [System.CommandLine](https://github.com/dotnet/command-line-api), [Spectre.Console](https://spectreconsole.net/) / CliFx, [CommandLineParser](https://github.com/commandlineparser/commandline), or your own code.
+
+Extensibility is aimed at the **editing experience**, not at interpreting what the user typed. `ICommand` implementations are **editing commands** (cursor motion, insert/delete, history, completion, and so on). `ReturnCommand` ends the prompt and returns a string (usually the current buffer, or a fixed value such as `"quit"`). You can extend the editor with Vim-style motions, selection, copy/paste, kill rings, multi-key chords, or other line-editing behaviors by adding statuses, commands, and key maps.
+
+Instead of shipping one hard-coded REPL, the library decomposes the line editor into composable **statuses**, **commands**, and **key maps**. Use the built-in editing, history, and autocomplete modules out of the box—or plug in your own.
 
 ## Features
 
@@ -50,7 +56,7 @@ KeyMap[] keyMaps =
     ..BasicStatus.DefaultKeyMap(basic),
     ..HistoryStatus.DefaultKeyMap(basic, history),
     ..AutocompleteStatus.DefaultKeyMap(autocomplete, basic),
-    new(ConsoleKey.Escape, new ExecuteCommand(basic, quitCommand)),
+    new(ConsoleKey.Escape, new ReturnCommand(basic, quitCommand)),
 ];
 
 var prompt = new InteractivePrompt(keyMaps);
@@ -58,7 +64,7 @@ var prompt = new InteractivePrompt(keyMaps);
 while (true)
 {
     basic.Prompt = "app> ";
-    var input = prompt.Run();
+    var input = prompt.ReadLine();
 
     if (input == quitCommand)
     {
@@ -80,15 +86,15 @@ while (true)
 | `ICommand` / `CommandBase` | `Icm.Commands` | An action executed when its `KeyMap` matches. Exposes the `ICommandStatus` it belongs to. |
 | `ICommandStatus` | `Icm.Commands` | Holds state for a feature across keystrokes and prompt runs (`Start()` and `Reset(string output)`). |
 
-### How `InteractivePrompt.Run()` Works
+### How `InteractivePrompt.ReadLine()` Works
 
 1. **Discovery**: On construction, `InteractivePrompt` collects all distinct `ICommandStatus` instances referenced by your `KeyMap`s. Exactly one `BasicStatus` must be present.
-2. **Start**: At the beginning of `Run()`, `Start()` is called on every status (`BasicStatus` renders the `Prompt` and resets the input buffer).
+2. **Start**: At the beginning of `ReadLine()`, `Start()` is called on every status (`BasicStatus` renders the `Prompt` and resets the input buffer).
 3. **Key loop**: Keys are read while watching for terminal resizes:
    - Keys are matched incrementally against all `KeyMap`s.
    - If a single `KeyMap` matches completely, its `ICommand.Run()` is executed.
    - If no `KeyMap` matches on the first key and `key.KeyChar != 0`, an `InsertCharacterCommand` inserts the character into `BasicStatus.Input`.
-4. **Submit**: When an `ExecuteCommand` runs, the loop ends, `Reset(output)` is called on every status (for example, `HistoryStatus` records the submitted line), and `Run()` returns the resulting string.
+4. **Return**: When a `ReturnCommand` runs, the loop ends, `Reset(output)` is called on every status (for example, `HistoryStatus` records the submitted line), and `ReadLine()` returns the resulting string.
 
 ## Built-in Modules & Default Key Bindings
 
@@ -107,7 +113,7 @@ Manages the prompt string, input buffer (`Input`), cursor position (`InputPositi
 | `End`, `Ctrl+E` | `MoveCursorToEndCommand` | Move cursor to end of input |
 | `Backspace` | `DeleteCharToTheLeftCommand` | Delete character before cursor |
 | `Delete` | `DeleteCharToTheRightCommand` | Delete character at cursor |
-| `Enter` | `ExecuteCommand` | Submit the current input |
+| `Enter` | `ReturnCommand` | Submit the current input |
 | `Shift+Enter` / pasted `Enter` | `InsertCharacterCommand('\n')` | Insert a newline (`DefaultKeyMap` only) |
 
 ### `HistoryStatus`
@@ -123,7 +129,7 @@ Stores submitted inputs in `InputHistory` and lets the user navigate them.
 
 ### `AutocompleteStatus`
 
-Completes the word immediately preceding the cursor against `Completions`. You can update `Completions` dynamically between `Run()` calls.
+Completes the word immediately preceding the cursor against `Completions`. You can update `Completions` dynamically between `ReadLine()` calls.
 
 `AutocompleteStatus.DefaultKeyMap(autocomplete, basic)`:
 
@@ -149,19 +155,19 @@ KeyMap[] keyMaps =
     ..BasicStatus.NoMultilineKeyMap(basic),
 
     // Single key
-    new(ConsoleKey.Escape, new ExecuteCommand(basic, "quit")),
+    new(ConsoleKey.Escape, new ReturnCommand(basic, "quit")),
 
     // Modifier + key
-    new(ConsoleModifiers.Control, ConsoleKey.D, new ExecuteCommand(basic, "exit")),
+    new(ConsoleModifiers.Control, ConsoleKey.D, new ReturnCommand(basic, "exit")),
 
     // Predicate-based key condition
     new(
         new FuncKeyCondition("Ctrl+Enter", key => key is { Key: ConsoleKey.Enter, Modifiers: ConsoleModifiers.Control }),
-        new ExecuteCommand(basic)),
+        new ReturnCommand(basic)),
 
     // Multi-key chord: Ctrl+X followed by Ctrl+C
     new(
-        new ExecuteCommand(basic, "quit"),
+        new ReturnCommand(basic, "quit"),
         new SimpleKeyCondition(ConsoleKey.X, ConsoleModifiers.Control),
         new SimpleKeyCondition(ConsoleKey.C, ConsoleModifiers.Control)),
 ];
@@ -195,7 +201,7 @@ new KeyMap(ConsoleModifiers.Control, ConsoleKey.U, new ClearLineCommand(basic))
 
 ### 3. Creating a Custom Status (Stateful Feature)
 
-When a feature needs state across keystrokes or across `Run()` calls, implement `ICommandStatus` and expose a `DefaultKeyMap` factory alongside your commands:
+When a feature needs state across keystrokes or across `ReadLine()` calls, implement `ICommandStatus` and expose a `DefaultKeyMap` factory alongside your commands:
 
 ```csharp
 using Icm;

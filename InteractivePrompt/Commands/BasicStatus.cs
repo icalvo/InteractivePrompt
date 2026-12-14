@@ -369,7 +369,7 @@ public class BasicStatus : ICommandStatus
             new(Backspace, new DeleteCharToTheLeftCommand(ms)),
             new(
                 new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable),
-                new ExecuteCommand(ms)),
+                new ReturnCommand(ms)),
             new(
                 new FuncKeyCondition("Enter when more keys queued (paste)", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && Console.KeyAvailable),
                 new InsertCharacterCommand(ms, '\n')),
@@ -388,6 +388,6 @@ public class BasicStatus : ICommandStatus
             new(Backspace, new DeleteCharToTheLeftCommand(ms)),
             new(
                 new FuncKeyCondition("Enter when no more keys queued", key => key is { Key: Enter, Modifiers: ConsoleModifiers.None } && !Console.KeyAvailable),
-                new ExecuteCommand(ms)),
+                new ReturnCommand(ms)),
         ];
 }

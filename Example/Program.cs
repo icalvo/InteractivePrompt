@@ -8,7 +8,7 @@ var ac = new AutocompleteStatus();
 var h = new HistoryStatus();
 KeyMap[] keyMaps = [
     ..BasicStatus.DefaultKeyMap(b),
-    new(ConsoleKey.Escape, new ExecuteCommand(b, quitCommand)),
+    new(ConsoleKey.Escape, new ReturnCommand(b, quitCommand)),
     ..HistoryStatus.DefaultKeyMap(b, h),
     ..AutocompleteStatus.DefaultKeyMap(ac, b)
 ];
@@ -21,8 +21,8 @@ while (true)
 {
     b.Prompt = "EXAMPLE> ";
     ac.Completions = ["foo", "bar", "baz"];
-    var cmd = ip.Run();
-    if (cmd == quitCommand)
+    var line = ip.ReadLine();
+    if (line == quitCommand)
         return 0;
-    Console.WriteLine($"Last command was: {cmd}");
+    Console.WriteLine($"You entered: {line}");
 }

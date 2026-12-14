@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Renamed `InteractivePrompt.Run()` to `ReadLine()`, `ExecuteCommand` to `ReturnCommand`, and `GetCommand()` to `GetResult()` (old names kept as `[Obsolete]` aliases)
+- README mission statement: line editor only; editing-focused extensibility; `ReadLine()` returns an unparsed string for other CLI libraries
 - Target .NET 11; package as `Ic.InteractivePrompt` from the SDK-style csproj (MIT, README, icon, symbol package) instead of a `.nuspec`
 - GitHub Actions CI on push/PR and a workflow_dispatch NuGet.org publish (OIDC)
 
