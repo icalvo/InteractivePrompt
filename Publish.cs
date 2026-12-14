@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 
 const string WorkflowFile = "publish.yml";
+const string PackageId = "Ic.InteractivePrompt";
+const string NuGetFlatContainerBase = "https://api.nuget.org/v3-flatcontainer";
 
 if (args.Length != 1 || string.IsNullOrWhiteSpace(args[0]) || args[0] is "-h" or "--help")
 {
@@ -47,7 +50,22 @@ Console.WriteLine($"Status:     {outcome.Status}");
 Console.WriteLine($"Conclusion: {outcome.Conclusion}");
 Console.WriteLine($"URL:        {outcome.Url}");
 
-return string.Equals(outcome.Conclusion, "success", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+if (!string.Equals(outcome.Conclusion, "success", StringComparison.OrdinalIgnoreCase))
+{
+    return 1;
+}
+
+Console.WriteLine();
+Console.WriteLine($"Waiting for {PackageId} {version} to be indexed on nuget.org...");
+if (!await WaitForNuGetPackageAsync(version).ConfigureAwait(false))
+{
+    await Console.Error.WriteLineAsync(
+        $"Timed out waiting for {PackageId} {version} to become available on nuget.org.").ConfigureAwait(false);
+    return 1;
+}
+
+Console.WriteLine($"Package is available: https://www.nuget.org/packages/{PackageId}/{version}");
+return 0;
 
 static async Task<long?> GetLatestRunIdAsync()
 {
@@ -105,6 +123,64 @@ static async Task<RunOutcome?> GetRunOutcomeAsync(long runId)
         root.TryGetProperty("conclusion", out var conclusion) ? conclusion.GetString() ?? string.Empty : string.Empty,
         root.TryGetProperty("url", out var url) ? url.GetString() ?? string.Empty : string.Empty);
 }
+
+static async Task<bool> WaitForNuGetPackageAsync(string packageVersion)
+{
+    // nuget.org validation/indexing usually finishes within ~15 minutes.
+    var deadline = DateTimeOffset.UtcNow.AddMinutes(20);
+    var pollInterval = TimeSpan.FromSeconds(15);
+    // Flat-container path tokens are the package ID and version lowercased with ToLowerInvariant.
+    var packageIdLower = ToNuGetFlatContainerToken(PackageId);
+    var versionLower = ToNuGetFlatContainerToken(packageVersion);
+    var nuspecUrl = $"{NuGetFlatContainerBase}/{packageIdLower}/{versionLower}/{packageIdLower}.nuspec";
+
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+
+    var attempt = 0;
+    while (DateTimeOffset.UtcNow < deadline)
+    {
+        attempt++;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Head, nuspecUrl);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead)
+                .ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                Console.WriteLine($"Indexed after {attempt} check(s).");
+                return true;
+            }
+
+            Console.WriteLine(
+                $"Not available yet (HTTP {(int)response.StatusCode}); retrying in {pollInterval.TotalSeconds:0}s...");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Console.WriteLine($"NuGet check failed ({ex.Message}); retrying in {pollInterval.TotalSeconds:0}s...");
+        }
+
+        var remaining = deadline - DateTimeOffset.UtcNow;
+        if (remaining <= TimeSpan.Zero)
+        {
+            break;
+        }
+
+        await Task.Delay(remaining < pollInterval ? remaining : pollInterval).ConfigureAwait(false);
+    }
+
+    return false;
+}
+
+static string ToNuGetFlatContainerToken(string value) =>
+    // NuGet PackageBaseAddress URLs require lowercase tokens (ToLowerInvariant semantics).
+    string.Create(value.Length, value, static (span, s) =>
+    {
+        for (var i = 0; i < s.Length; i++)
+        {
+            span[i] = char.ToLowerInvariant(s[i]);
+        }
+    });
 
 static async Task<int> RunGhStreamingAsync(string[] arguments)
 {
