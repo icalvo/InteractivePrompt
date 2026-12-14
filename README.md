@@ -1,6 +1,7 @@
 # InteractivePrompt
 
-[![NuGet](https://img.shields.io/nuget/vpre/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
+[![NuGet](https://img.shields.io/nuget/v/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
+[![NuGet (pre-release)](https://img.shields.io/nuget/vpre/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A lightweight, extensible .NET library for building interactive console **line editors** inside your own applications.
