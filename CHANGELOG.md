@@ -7,17 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0-beta02] - 2026-12-20
+## [2.0.0] - 2026-12-20
 
 ### Changed
 
 - Target .NET 10 and .NET 11 (`net10.0;net11.0`)
 - README: consumer-focused section summarizing differences from sorrell/InteractivePrompt; stable NuGet badge
-
-## [2.0.0-beta01] - 2026-12-14
-
-### Changed
-
 - Renamed `InteractivePrompt.Run()` to `ReadLine()`, `ExecuteCommand` to `ReturnCommand`, and `GetCommand()` to `GetResult()` (old names kept as `[Obsolete]` aliases)
 - README mission statement: line editor only; editing-focused extensibility; `ReadLine()` returns an unparsed string for other CLI libraries
 
@@ -54,9 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - First NuGet package of this fork as `Ic.InteractivePrompt` (targets .NET 10)
 - Line-editor commands restructured into command classes (extension surface)
 
-[Unreleased]: https://github.com/icalvo/InteractivePrompt/compare/v2.0.0-beta02...HEAD
-[2.0.0-beta02]: https://github.com/icalvo/InteractivePrompt/releases/tag/v2.0.0-beta02
-[2.0.0-beta01]: https://github.com/icalvo/InteractivePrompt/compare/287bb87...5cc3873
+[Unreleased]: https://github.com/icalvo/InteractivePrompt/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/icalvo/InteractivePrompt/releases/tag/v2.0.0
 [1.0.0]: https://github.com/icalvo/InteractivePrompt/compare/26736ea...287bb87
 [1.0.0-beta02]: https://github.com/icalvo/InteractivePrompt/compare/e6ec03e...26736ea
 [1.0.0-beta01]: https://github.com/icalvo/InteractivePrompt/tree/e6ec03e
