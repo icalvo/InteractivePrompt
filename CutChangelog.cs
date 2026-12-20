@@ -23,9 +23,12 @@ internal static partial class CutChangelogApp
 
     public static int Run(string[] args)
     {
-        if (args.Length != 1 || string.IsNullOrWhiteSpace(args[0]) || args[0] is "-h" or "--help")
+        if (args.Length is < 1 or > 2 ||
+            string.IsNullOrWhiteSpace(args[0]) ||
+            args[0] is "-h" or "--help")
         {
-            Console.Error.WriteLine("Usage: dotnet run --file CutChangelog.cs -- <version>");
+            Console.Error.WriteLine(
+                "Usage: dotnet run --file CutChangelog.cs -- <version> [output-file]");
             return args.Length == 1 && args[0] is "-h" or "--help" ? 0 : 1;
         }
 
@@ -37,9 +40,13 @@ internal static partial class CutChangelogApp
             return 1;
         }
 
+        var outputPath = args.Length == 2 && !string.IsNullOrWhiteSpace(args[1])
+            ? args[1].Trim()
+            : ChangelogPath;
+
         try
         {
-            CutChangelog(version);
+            CutChangelog(version, outputPath);
             UpdateCsprojVersion(version);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -48,11 +55,20 @@ internal static partial class CutChangelogApp
             return 1;
         }
 
-        Console.WriteLine($"Updated CHANGELOG and set csproj Version to {version}.");
+        if (outputPath.Equals(ChangelogPath, StringComparison.Ordinal))
+        {
+            Console.WriteLine($"Updated CHANGELOG and set csproj Version to {version}.");
+        }
+        else
+        {
+            Console.WriteLine(
+                $"Wrote CHANGELOG for {version} to {outputPath} and set csproj Version.");
+        }
+
         return 0;
     }
 
-    private static void CutChangelog(string version)
+    private static void CutChangelog(string version, string outputPath)
     {
         if (!File.Exists(ChangelogPath))
         {
@@ -126,7 +142,13 @@ internal static partial class CutChangelogApp
             }
         }
 
-        File.WriteAllText(ChangelogPath, output.ToString());
+        var outputDirectory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+        if (!string.IsNullOrEmpty(outputDirectory))
+        {
+            Directory.CreateDirectory(outputDirectory);
+        }
+
+        File.WriteAllText(outputPath, output.ToString());
     }
 
     private static (string[] VersionBody, List<VersionSection> RemainingSections) ConsolidateRelease(
