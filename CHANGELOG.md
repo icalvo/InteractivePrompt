@@ -13,7 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Target .NET 10 and .NET 11 (`net10.0;net11.0`)
 - README: consumer-focused section summarizing differences from sorrell/InteractivePrompt; stable NuGet badge
-- NuGet publish uses closed SemVer operations (`Publish.cs` / `CutChangelog.cs` and workflow_dispatch choice); `Publish.cs` waits until the package is indexed on nuget.org
 
 ## [2.0.0-beta01] - 2026-12-14
 
@@ -21,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Renamed `InteractivePrompt.Run()` to `ReadLine()`, `ExecuteCommand` to `ReturnCommand`, and `GetCommand()` to `GetResult()` (old names kept as `[Obsolete]` aliases)
 - README mission statement: line editor only; editing-focused extensibility; `ReadLine()` returns an unparsed string for other CLI libraries
-- Added local `Publish.cs` helper to trigger the NuGet publish workflow
 
 ## [1.0.0] - 2026-12-12
 
@@ -44,7 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Target .NET 11; package as `Ic.InteractivePrompt` from the SDK-style csproj (MIT, README, icon, symbol package) instead of a `.nuspec`
-- GitHub Actions CI on push/PR and a workflow_dispatch NuGet.org publish (OIDC)
 
 ### Removed
 
@@ -54,10 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- First NuGet publish of this fork as `Ic.InteractivePrompt` (targets .NET 10)
-- Internal line-editor commands restructured into command classes
+- First NuGet package of this fork as `Ic.InteractivePrompt` (targets .NET 10)
+- Line-editor commands restructured into command classes (extension surface)
 
-[Unreleased]: https://github.com/icalvo/InteractivePrompt/compare/5cc3873...HEAD
+[Unreleased]: https://github.com/icalvo/InteractivePrompt/compare/v2.0.0-beta02...HEAD
+[2.0.0-beta02]: https://github.com/icalvo/InteractivePrompt/releases/tag/v2.0.0-beta02
 [2.0.0-beta01]: https://github.com/icalvo/InteractivePrompt/compare/287bb87...5cc3873
 [1.0.0]: https://github.com/icalvo/InteractivePrompt/compare/26736ea...287bb87
 [1.0.0-beta02]: https://github.com/icalvo/InteractivePrompt/compare/e6ec03e...26736ea
