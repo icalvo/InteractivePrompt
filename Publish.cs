@@ -15,6 +15,8 @@ internal static partial class PublishApp
     private const string WorkflowFile = "publish.yml";
     private const string PackageId = "Ic.InteractivePrompt";
     private const string NuGetFlatContainerBase = "https://api.nuget.org/v3-flatcontainer";
+    private const string ChangelogPath = "CHANGELOG.md";
+    private const string ReleaseOperation = "release";
 
     private static readonly string[] AllOperations =
     [
@@ -77,9 +79,41 @@ internal static partial class PublishApp
     {
         AnsiConsole.MarkupLine($"Current latest: [bold]{current}[/]");
 
+        bool unreleasedHasBullets;
+        try
+        {
+            unreleasedHasBullets = UnreleasedHasBullets();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            return 1;
+        }
+
+        if (unreleasedHasBullets)
+        {
+            AnsiConsole.MarkupLine("CHANGELOG [bold]Unreleased[/]: [green]has bullets[/]");
+        }
+        else
+        {
+            AnsiConsole.MarkupLine("CHANGELOG [bold]Unreleased[/]: [yellow]empty[/]");
+        }
+
         var choices = new List<OperationChoice>();
         foreach (var operation in AllOperations)
         {
+            if (unreleasedHasBullets)
+            {
+                if (operation.Equals(ReleaseOperation, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+            }
+            else if (!operation.Equals(ReleaseOperation, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (TryApplyOperation(current, operation, out var next, out _))
             {
                 choices.Add(new OperationChoice(operation, next));
@@ -88,8 +122,21 @@ internal static partial class PublishApp
 
         if (choices.Count == 0)
         {
-            await Console.Error.WriteLineAsync("No publish operations are available for the current version.")
-                .ConfigureAwait(false);
+            if (!unreleasedHasBullets)
+            {
+                await Console.Error.WriteLineAsync(
+                    $"No publish operations available: Unreleased is empty (only '{ReleaseOperation}' is allowed), " +
+                    $"but '{ReleaseOperation}' is not valid for current version {current}. " +
+                    "Add changelog bullets under Unreleased, then publish a beta or other non-release operation.")
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await Console.Error.WriteLineAsync(
+                    $"No publish operations available for current version {current} with a non-empty Unreleased section.")
+                    .ConfigureAwait(false);
+            }
+
             return 1;
         }
 
@@ -174,8 +221,52 @@ internal static partial class PublishApp
               patch-prerelease, patch, minor-prerelease, major-prerelease,
               beta, minor, major, release
 
+            Interactive also filters by CHANGELOG Unreleased:
+              non-empty → release hidden; empty → only release shown.
+
             Current version is SemVer max(NuGet latest, highest v* git tag), or 0.0.0 if none.
             """);
+    }
+
+    private static bool UnreleasedHasBullets()
+    {
+        if (!File.Exists(ChangelogPath))
+        {
+            throw new InvalidOperationException($"File not found: {ChangelogPath}");
+        }
+
+        var text = File.ReadAllText(ChangelogPath);
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var unreleasedIndex = -1;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Equals("## [Unreleased]", StringComparison.Ordinal))
+            {
+                unreleasedIndex = i;
+                break;
+            }
+        }
+
+        if (unreleasedIndex < 0)
+        {
+            throw new InvalidOperationException("CHANGELOG.md has no '## [Unreleased]' section.");
+        }
+
+        for (var i = unreleasedIndex + 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (line.StartsWith("## [", StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            if (line.TrimStart().StartsWith("- ", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static async Task<PackageVersion> ResolveCurrentVersionAsync()
