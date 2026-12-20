@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta02] - 2026-12-20
+
 ### Changed
 
 - Target .NET 10 and .NET 11 (`net10.0;net11.0`)
