@@ -47,9 +47,13 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Publishing Ic.InteractivePrompt $VERSION (operation=${{ inputs.operation }})"
 
-      - name: Cut CHANGELOG and bump csproj Version
+      - name: Cut CHANGELOG
         shell: bash
         run: dotnet run --file CutChangelog.cs -- "${{ steps.version.outputs.version }}"
+
+      - name: Set csproj Version
+        shell: bash
+        run: dotnet run --file SetCsprojVersion.cs -- "${{ steps.version.outputs.version }}"
 
       - name: Pack
         run: >

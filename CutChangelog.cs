@@ -7,7 +7,6 @@ return CutChangelogApp.Run(args);
 internal static partial class CutChangelogApp
 {
     private const string ChangelogPath = "CHANGELOG.md";
-    private const string CsprojPath = "InteractivePrompt/InteractivePrompt.csproj";
     private const string RepoCompareBase = "https://github.com/icalvo/InteractivePrompt/compare/";
     private const string RepoTagBase = "https://github.com/icalvo/InteractivePrompt/releases/tag/";
 
@@ -47,7 +46,6 @@ internal static partial class CutChangelogApp
         try
         {
             CutChangelog(version, outputPath);
-            UpdateCsprojVersion(version);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -57,12 +55,11 @@ internal static partial class CutChangelogApp
 
         if (outputPath.Equals(ChangelogPath, StringComparison.Ordinal))
         {
-            Console.WriteLine($"Updated CHANGELOG and set csproj Version to {version}.");
+            Console.WriteLine($"Updated CHANGELOG for {version}.");
         }
         else
         {
-            Console.WriteLine(
-                $"Wrote CHANGELOG for {version} to {outputPath} and set csproj Version.");
+            Console.WriteLine($"Wrote CHANGELOG for {version} to {outputPath}.");
         }
 
         return 0;
@@ -462,28 +459,6 @@ internal static partial class CutChangelogApp
         return lines[start..end];
     }
 
-    private static void UpdateCsprojVersion(string version)
-    {
-        if (!File.Exists(CsprojPath))
-        {
-            throw new InvalidOperationException($"File not found: {CsprojPath}");
-        }
-
-        var text = File.ReadAllText(CsprojPath);
-        if (!CsprojVersionRegex().IsMatch(text))
-        {
-            throw new InvalidOperationException(
-                $"Could not find a <Version>...</Version> element in {CsprojPath}.");
-        }
-
-        var updated = CsprojVersionRegex().Replace(
-            text,
-            match => string.Concat(match.Groups[1].Value, version, match.Groups[2].Value),
-            count: 1);
-
-        File.WriteAllText(CsprojPath, updated);
-    }
-
     [GeneratedRegex(@"^(\d+)\.(\d+)\.(\d+)(?:-beta(\d+))?$", RegexOptions.CultureInvariant)]
     private static partial Regex VersionRegex();
 
@@ -495,9 +470,6 @@ internal static partial class CutChangelogApp
 
     [GeneratedRegex(@"^\[([^\]]+)\]:\s+\S+", RegexOptions.CultureInvariant)]
     private static partial Regex FooterLinkRegex();
-
-    [GeneratedRegex(@"(<Version>)[^<]+(</Version>)", RegexOptions.CultureInvariant)]
-    private static partial Regex CsprojVersionRegex();
 
     private sealed record VersionSection(string Heading, string[] Body);
 
