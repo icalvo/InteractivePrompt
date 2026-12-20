@@ -23,7 +23,7 @@ This repository started as a fork of [sorrell/InteractivePrompt](https://github.
 | **Role** | Mini REPL: `InteractivePrompt.Run(eval, prompt, startupMsg, completions)` owns the loop and prints the eval result | Line editor only: construct an `InteractivePrompt`, call `ReadLine()`, get a `string`; you own the loop and dispatch |
 | **Structure** | One static class with hard-coded key handling | Composable `KeyMap`s, `ICommand`s, and `ICommandStatus` modules (`BasicStatus`, `HistoryStatus`, `AutocompleteStatus`, …) |
 | **Key bindings** | Fixed set in the `Run` loop | Configurable maps: single keys, modifiers, predicates, and multi-key chords |
-| **Target** | Older .NET Framework / .NET Standard–era targets | .NET 11 (`net11.0`) |
+| **Target** | Older .NET Framework / .NET Standard–era targets | .NET 10 / .NET 11 (`net10.0`; `net11.0`) |
 | **Namespace** | `Cintio` | `Icm` / `Icm.Commands` |
 
 Notable behavior beyond the original includes multi-line / soft-wrap editing with resize redraw, opt-in single-line mode (`NoMultilineKeyMap`), and clearer API names (`ReadLine`, `ReturnCommand`).
@@ -41,7 +41,7 @@ Notable behavior beyond the original includes multi-line / soft-wrap editing wit
 
 ## Requirements
 
-- .NET 11 (`net11.0`)
+- .NET 10 (`net10.0`) or .NET 11 (`net11.0`)
 
 ## Installation
 
