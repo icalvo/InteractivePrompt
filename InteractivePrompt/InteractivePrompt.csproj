@@ -4,7 +4,7 @@
     <RootNamespace>Icm</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Ic.InteractivePrompt</PackageId>
-    <Version>2.0.0-beta02</Version>
+    <Version>2.0.0</Version>
     <Title>InteractivePrompt</Title>
     <Authors>Ignacio Calvo</Authors>
     <Description>REPL building blocks for console apps: command history, word completion, and shell-style line editing. You provide the prompt and the eval.</Description>
