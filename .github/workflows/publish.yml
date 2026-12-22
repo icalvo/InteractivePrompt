@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: icalvo/NugetFlow@v0.0.1 # pin a real tag
+      - uses: icalvo/NugetFlow@v1.0.0 # pin a real tag
         with:
           operation: ${{ inputs.operation }}
           nuget-user: ${{ secrets.NUGET_USER }}
