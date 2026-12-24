@@ -1,7 +1,7 @@
 # InteractivePrompt
 
 [![NuGet](https://img.shields.io/nuget/v/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
-[![NuGet (pre-release)](https://img.shields.io/nuget/vpre/Ic.InteractivePrompt.svg)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
+[![NuGet (pre-release)](https://img.shields.io/nuget/vpre/Ic.InteractivePrompt.svg?label=nuget%20pre)](https://www.nuget.org/packages/Ic.InteractivePrompt/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A lightweight, extensible .NET library for building interactive console **line editors** inside your own applications.
@@ -322,6 +322,40 @@ dotnet build
 ## Contributing
 
 Issues and pull requests are welcome at [github.com/icalvo/InteractivePrompt](https://github.com/icalvo/InteractivePrompt).
+
+### Publishing a NuGet version
+
+Versions follow `X.Y.Z` or `X.Y.Z-betaNN`. The next version is chosen from a **closed set of operations** relative to the current latest (SemVer max of nuget.org and the highest `v*` git tag, or `0.0.0` if none).
+
+| Current state | Allowed operations |
+| --- | --- |
+| Stable `X.Y.Z` (or nothing published) | `patch-prerelease`, `patch`, `minor-prerelease`, `major-prerelease` |
+| Patch prerelease `X.Y.Z-betaNN` (`Z ≠ 0`) | `beta`, `minor`, `major`, `release` |
+| Minor prerelease `X.Y.0-betaNN` | `beta`, `major`, `release` |
+| Major prerelease `X.0.0-betaNN` | `beta`, `release` |
+
+`CHANGELOG.md` gates what you can publish:
+
+- **Unreleased has bullets** → cut into a new prerelease/patch (interactive hides `release`).
+- **Unreleased is empty** → only `release` is offered (consolidates all `X.Y.Z-beta*` sections into `X.Y.Z`). If Unreleased still has notes you want in the stable package, publish another beta first, then release.
+
+**Intended workflow**
+
+1. Land consumer-facing notes under `## [Unreleased]` (see the changelog rules in-repo).
+2. **Push** your commits to GitHub (`master` / the default branch the workflow runs on).
+3. From a clean clone of that tip, run interactive publish:
+
+```bash
+dotnet run --file Publish.cs
+```
+
+That shows the current latest and Unreleased state, lets you pick an allowed operation, triggers [`.github/workflows/publish.yml`](.github/workflows/publish.yml), waits for the run, then waits until the package is indexed on nuget.org.
+
+The workflow resolves the version, updates `CHANGELOG.md` (`CutChangelog.cs`) and the csproj `<Version>` (`SetCsprojVersion.cs`), packs and pushes to NuGet, then commits those file updates and tags `vX.Y.Z[-betaNN]`.
+
+You can also dispatch **Publish to NuGet** in the GitHub Actions UI (same operation choice). Prefer the interactive script so version selection stays aligned with Unreleased and you get the indexing wait locally.
+
+`dotnet run --file Publish.cs -- <operation>` only prints the next version (used by CI); it does not publish.
 
 ## License
 
