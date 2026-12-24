@@ -342,7 +342,7 @@ Versions follow `X.Y.Z` or `X.Y.Z-betaNN`. The next version is chosen from a **c
 **Intended workflow**
 
 1. Land consumer-facing notes under `## [Unreleased]` (see the changelog rules in-repo).
-2. **Push** your commits to GitHub (`master` / the default branch the workflow runs on).
+2. **Push** your commits to GitHub (`main` / the default branch the workflow runs on).
 3. From a clean clone of that tip, run interactive publish:
 
 ```bash
