@@ -3,7 +3,7 @@
   "hooks": {
     "beforeShellExecution": [
       {
-        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/block-git-write.ps1",
+        "command": "dotnet run --file .cursor/hooks/block-git-write.cs",
         "matcher": "(?i)\\bgit(\\s|$|\\.exe)",
         "failClosed": true
       }
